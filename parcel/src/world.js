@@ -596,7 +596,7 @@ function makeWorld() {
       [53, -82],
       [47, -84],
     ],
-    8,
+    8, C.road, ROAD_Y, true, 'dirt',
   );
   addRoad(
     [
@@ -855,7 +855,28 @@ function makeWorld() {
     ...scene.userData.parkObstacles,
   ];
 }
-function addRoad(points, width, color = C.road, y = ROAD_Y, track = true) {
+// Sub-metre surface samples are indexed once, independently of the frame rate.
+const roadCells = new Map();
+function indexSurface(curve, width, kind) {
+  const radius=width/2;
+  for(const p of curve.getSpacedPoints(Math.ceil(curve.getLength()/.65))){
+    for(let i=Math.floor((p.x-radius)/6);i<=Math.floor((p.x+radius)/6);i++){
+      for(let j=Math.floor((p.z-radius)/6);j<=Math.floor((p.z+radius)/6);j++){
+        const key=i*1000+j;
+        if(!roadCells.has(key))roadCells.set(key,[]);
+        roadCells.get(key).push({x:p.x,z:p.z,r2:radius*radius,kind});
+      }
+    }
+  }
+}
+function surfaceAt(x,z){
+  const samples=roadCells.get(Math.floor(x/6)*1000+Math.floor(z/6))||[];
+  for(const p of samples)if((x-p.x)**2+(z-p.z)**2<=p.r2)return p.kind;
+  if(spots.some(s=>Math.hypot(x-s.zone.x,z-s.zone.z)<3.25))return 'road';
+  return 'grass';
+}
+function addRoad(points, width, color = C.road, y = ROAD_Y, track = true, kind = 'road') {
+  if(kind==='dirt')color=0xc6a27c;
   y += scene.children.filter((o) => o.userData.curve).length * 0.0008;
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], y, p[1])));
   const vertices = [],
@@ -883,7 +904,8 @@ function addRoad(points, width, color = C.road, y = ROAD_Y, track = true) {
   road.renderOrder = 1;
   scene.add(road);
   road.userData.curve = curve;
-  curve.userData = { width };
+  curve.userData = { width,kind };
+  if(track)indexSurface(curve,width,kind);
   if (track) roadCurves.push(curve);
   return road;
 }

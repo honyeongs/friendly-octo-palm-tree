@@ -1278,7 +1278,7 @@ function makeWorld() {
       [53, -82],
       [47, -84],
     ],
-    8,
+    8, C.road, ROAD_Y, true, 'dirt',
   );
   addRoad(
     [
@@ -1537,7 +1537,28 @@ function makeWorld() {
     ...scene.userData.parkObstacles,
   ];
 }
-function addRoad(points, width, color = C.road, y = ROAD_Y, track = true) {
+// Sub-metre surface samples are indexed once, independently of the frame rate.
+const roadCells = new Map();
+function indexSurface(curve, width, kind) {
+  const radius=width/2;
+  for(const p of curve.getSpacedPoints(Math.ceil(curve.getLength()/.65))){
+    for(let i=Math.floor((p.x-radius)/6);i<=Math.floor((p.x+radius)/6);i++){
+      for(let j=Math.floor((p.z-radius)/6);j<=Math.floor((p.z+radius)/6);j++){
+        const key=i*1000+j;
+        if(!roadCells.has(key))roadCells.set(key,[]);
+        roadCells.get(key).push({x:p.x,z:p.z,r2:radius*radius,kind});
+      }
+    }
+  }
+}
+function surfaceAt(x,z){
+  const samples=roadCells.get(Math.floor(x/6)*1000+Math.floor(z/6))||[];
+  for(const p of samples)if((x-p.x)**2+(z-p.z)**2<=p.r2)return p.kind;
+  if(spots.some(s=>Math.hypot(x-s.zone.x,z-s.zone.z)<3.25))return 'road';
+  return 'grass';
+}
+function addRoad(points, width, color = C.road, y = ROAD_Y, track = true, kind = 'road') {
+  if(kind==='dirt')color=0xc6a27c;
   y += scene.children.filter((o) => o.userData.curve).length * 0.0008;
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], y, p[1])));
   const vertices = [],
@@ -1565,7 +1586,8 @@ function addRoad(points, width, color = C.road, y = ROAD_Y, track = true) {
   road.renderOrder = 1;
   scene.add(road);
   road.userData.curve = curve;
-  curve.userData = { width };
+  curve.userData = { width,kind };
+  if(track)indexSurface(curve,width,kind);
   if (track) roadCurves.push(curve);
   return road;
 }
@@ -2742,6 +2764,30 @@ function makeCar() {
   car.rotation.y = yaw;
   applyCosmetics();
 }
+// Surface speed, fuel cost and suspension travel are shared by the van and the road effects.
+const driveSurfaces = {
+  road: { pace: 1, cost: 1, travel: 0.004, dust: 0xdcccac },
+  dirt: { pace: 0.82, cost: 1.12, travel: 0.009, dust: 0xc69868 },
+  grass: { pace: 0.68, cost: 1.3, travel: 0.012, dust: 0x99b365 },
+};
+function driveProfile(surface, slots, wet, slope, equipment) {
+  const ground = driveSurfaces[surface];
+  const mass = 1 + 0.025 * slots;
+  const grade = THREE.MathUtils.clamp(slope, -0.6, 0.6);
+  const climb = Math.max(0, grade);
+  const traction = equipment.tires ? 0.45 : 1;
+  const grip = 1 - traction * (wet * 0.26 + (1 - ground.pace) * 0.45);
+  const pace = 1 - (1 - ground.pace) * (equipment.tires ? 0.7 : 1);
+  return {
+    limit: (10 * equipment.engine * pace * (1 + Math.max(0, -grade) * 0.24)) / (1 + climb * 2.6),
+    acceleration: (5.8 * Math.sqrt(pace)) / ((1 + climb * 2.5) * mass),
+    gravity: grade * (grade < 0 ? 3.4 : 1.2),
+    braking: (6 * grip * (equipment.brakes ? 1.35 : 1)) / mass,
+    fuel: FUEL_PER_METRE * (ground.cost + Math.max(0, slope) * 3.8) * (equipment.economy ? 0.8 : 1),
+    grip,
+    ground,
+  };
+}
 function updateDrive(dt, input = null) {
   if (!running || paused || mapOpen || gameOver) return;
   if (save.fuel <= 0) {
@@ -2763,28 +2809,41 @@ function updateDrive(dt, input = null) {
     (terrainHeight(car.position.x + sin * 0.7, car.position.z + cos * 0.7) -
       terrainHeight(car.position.x - sin * 0.7, car.position.z - cos * 0.7)) /
     1.4;
-  const uphill = Math.max(0, roadGrade),
-    driveGrade = THREE.MathUtils.clamp(roadGrade, -0.6, 0.6),
-    driveUphill = Math.max(0, driveGrade),
-    max = (10 * save.engine) / (1 + driveUphill * 2.6);
-  speed += (acc * dt * 5.8) / (1 + driveUphill * 2.5);
-  if (Math.abs(speed) > 0.1) speed -= Math.sign(speed) * driveGrade * dt * 1.2;
-  if (!acc) speed *= Math.exp(-2.4 * dt);
-  if (brake) speed *= Math.exp(-6 * dt);
+  const surface = surfaceAt(previous.x, previous.z);
+  const handling = driveProfile(surface, cargoSlots(), rain, roadGrade, save);
+  const state = car.userData;
+  state.surface = surface;
+  const velocity = Math.abs(speed);
+  const sharpStop = brake && !state.braking && velocity >= 7.5;
+  state.braking = !!brake;
+  if (!brake) speed += acc * dt * handling.acceleration;
+  if (Math.abs(speed) > 0.1 && !brake)
+    speed -= Math.sign(speed) * handling.gravity * dt;
+  if (!acc || brake) speed *= Math.exp(-2.4 * dt);
+  if (brake) speed *= Math.exp(-handling.braking * dt);
   if (Math.abs(speed) < 0.035) speed = 0;
-  speed = THREE.MathUtils.clamp(speed, -Math.min(4, max), max);
+  // Ease into a slower surface rather than snapping from top speed to walking pace.
+  const limit = Math.max(handling.limit, velocity - dt * 5);
+  speed = THREE.MathUtils.clamp(speed, -Math.min(4, limit), limit);
   steer = THREE.MathUtils.lerp(steer, turn, 1 - Math.exp(-7 * dt));
-  yaw += ((dt * speed) / 2.6) * Math.tan(steer * 0.65) * (brake ? 1.15 : 1);
-  const dx = Math.sin(yaw) * speed * dt,
-    dz = Math.cos(yaw) * speed * dt;
+  const fast = THREE.MathUtils.smoothstep(Math.abs(speed), 5, 10);
+  yaw += ((dt * speed) / 2.6) * Math.tan(steer * (0.65 - 0.15 * fast)) * (brake ? 1.15 : 1);
+  // Let the travel direction lag the steering briefly only at cruising speed.
+  const slipTarget = fast * steer * (0.07 + 0.31 * (1 - handling.grip) + (brake ? 0.12 : 0));
+  state.slip = fast ? THREE.MathUtils.lerp(state.slip || 0, slipTarget, 1 - Math.exp(-9 * dt)) : 0;
+  const dx = Math.sin(yaw - state.slip) * speed * dt,
+    dz = Math.cos(yaw - state.slip) * speed * dt;
   const nx = car.position.x + dx,
     nz = car.position.z + dz;
+  let impact = 0;
   if (trafficBlocksMove(previous, nx, nz, yaw, previousYaw)) {
+    impact = Math.abs(speed);
     speed = 0;
     yaw = previousYaw;
   } else if (canDrive(nx, nz)) {
     placeOnGround(car, nx, nz);
   } else {
+    impact = Math.abs(speed);
     speed *= -0.15;
   }
   const hit = residentCollision(previous, car.position, previousYaw, yaw);
@@ -2796,14 +2855,22 @@ function updateDrive(dt, input = null) {
     return;
   }
   const distance = planarDistance(previous, car.position);
-  save.fuel = Math.max(0, save.fuel - distance * FUEL_PER_METRE * (1 + uphill * 3.8));
+  save.fuel = Math.max(0, save.fuel - distance * handling.fuel);
   updateFuelHUD();
   if (save.fuel <= 0) {
     endDrive('fuel');
     return;
   }
+  if (impact >= 1.5) {
+    state.jolt = Math.min(impact / 90, 0.12) * motionSign;
+    tone('bump');
+    onParcelImpact(impact);
+  } else if (sharpStop) {
+    onParcelImpact(velocity * 0.5);
+  }
+  state.jolt = (state.jolt || 0) * Math.exp(-9 * dt);
   car.rotation.y = yaw;
-  carVisual.rotation.z = -steer * speed * 0.008;
+  carVisual.rotation.z = -steer * speed * 0.008 - state.slip * 0.16;
   const front = terrainHeight(
       car.position.x + Math.sin(yaw) * 1.3,
       car.position.z + Math.cos(yaw) * 1.3,
@@ -2814,10 +2881,11 @@ function updateDrive(dt, input = null) {
     );
   carVisual.rotation.x = THREE.MathUtils.lerp(
     carVisual.rotation.x,
-    -Math.atan2(front - back, 2.6),
+    -Math.atan2(front - back, 2.6) + state.jolt + (brake ? speed * 0.01 : 0),
     1 - Math.exp(-8 * dt),
   );
-  carVisual.position.y = Math.sin(simTime * 12) * Math.abs(speed) * 0.004;
+  carVisual.position.y =
+    Math.sin(simTime * (surface === 'road' ? 12 : 19)) * Math.abs(speed) * handling.ground.travel;
   wheels.forEach((w) => {
     w.pivot.rotation.y = w.front ? steer * 0.65 : 0;
     w.tire.rotateY((-speed * dt) / 0.52);
@@ -2829,8 +2897,12 @@ function updateDrive(dt, input = null) {
         Math.hypot(car.position.x - s.zone.x, car.position.z - s.zone.z) < 2.75,
     ) || null;
   updateService(dt);
-  if (Math.abs(speed) > 3 && Math.random() < dt * 7 && save.quality !== 'low')
-    spawnParticle(car.position.x, 0.35, car.position.z, keys.Space ? C.rose : 0xdcccac, 0.6);
+  if (save.quality !== 'low' && Math.abs(speed) > 3 && Math.random() < dt * (rain || surface !== 'road' ? 12 : 3)) {
+    const side = Math.random() < 0.5 ? -1.47 : 1.47;
+    const x = car.position.x + side * Math.cos(yaw) - 1.4 * Math.sin(yaw);
+    const z = car.position.z - side * Math.sin(yaw) - 1.4 * Math.cos(yaw);
+    spawnParticle(x, terrainHeight(x, z) + 0.26, z, rain ? 0xb9d9e7 : handling.ground.dust, 0.45);
+  }
   if (engineOsc)
     engineOsc.frequency.setTargetAtTime(45 + Math.abs(speed) * 5, audio.currentTime, 0.1);
 }
@@ -3147,6 +3219,16 @@ function updateTraffic(dt) {
   }
 }
 
+function cargoSlots(){
+  return orders.reduce((count,o)=>count+(o.state==='cargo'?(o.slots||1):0),0);
+}
+let lastBump=-10;
+function onParcelImpact(force){
+  if(force<2.1||simTime-lastBump<.6)return;
+  lastBump=simTime; tone('bump');
+  for(const o of orders)if(o.state==='cargo'&&o.kind==='fragile')o.damaged=true;
+  for(let i=0;i<5;i++)spawnParticle(car.position.x,car.position.y+.65,car.position.z,C.yellow,.36);
+}
 function spawnOrders() {
   if (save.mainDone < 15 && !orders.some((o) => o.main)) {
     const i = save.mainDone,
@@ -3338,7 +3420,8 @@ function addParcel() {
 function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
-  save.coins += o.tip + bonus;
+  const parking = planarDistance(car.position,spot(o.to).zone)<=1.0 ? 3 : 0;
+  save.coins += o.tip + bonus + parking;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -3369,7 +3452,7 @@ function complete(o) {
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
-  notify('배달 완료! +' + (o.tip + bonus) + '🪙' + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
+  notify('배달 완료! +' + (o.tip + bonus + parking) + '🪙' + (parking?' · 정밀 주차 +3':'') + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
   persist();
 }
 function unlockWorld() {
@@ -3491,13 +3574,15 @@ function forecastFuel(points) {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    litres += FUEL_PER_METRE * (planarDistance(a, b) + 3.8 * Math.max(0, b.y - a.y));
+    const surface=surfaceAt((a.x+b.x)*.5,(a.z+b.z)*.5);
+    const friction=surface==='grass'?1.3:surface==='dirt'?1.12:1;
+    litres += FUEL_PER_METRE * (planarDistance(a, b)*friction + 3.8 * Math.max(0, b.y - a.y));
   }
-  return litres;
+  return litres*(save.economy?.8:1);
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
-  const key = [save.chapter, from.id, to.id].join('/');
+  const key = [save.chapter, save.economy, from.id, to.id].join('/');
   if (!fuelLegCache.has(key))
     fuelLegCache.set(key, forecastFuel(findRoadRoute(from.zone, to.zone)));
   return fuelLegCache.get(key);
@@ -5220,7 +5305,7 @@ function runChecks() {
   check('목적지 자동 배달·보상·주요 주문 2번', () => {
     at(orders[0].to);
     waitService();
-    return save.mainDone === 1 && save.coins === 50 && orders.find((o) => o.main).mainIndex === 1;
+    return save.mainDone === 1 && save.coins === 53 && orders.find((o) => o.main).mainIndex === 1;
   });
   fresh();
   check('3칸 적재 한도·수락 주문 유지', () => {
@@ -5345,6 +5430,24 @@ function runChecks() {
   setModal(null);
   orders = [];
   spawnOrders();
+  check('노면 분류 및 비포장 추가 연료',()=>{
+    const dirt=[{x:54,z:-81,y:12},{x:52,z:-82,y:12}];
+    return surfaceAt(8,8)==='road'&&surfaceAt(53,-82)==='dirt'&&surfaceAt(-70,-5)==='grass'
+      &&forecastFuel(dirt)>planarDistance(...dirt)*FUEL_PER_METRE;
+  });
+  check('빗길 제동 거리와 화물 중량',()=>{
+    const prev=orders,wet=rain;let result;
+    try{
+      function trial(weight,water,stop){
+        orders=weight?[{state:'cargo',slots:weight,to:'home1'}]:[];
+        rain=water;speed=stop?5:0;yaw=Math.PI;steer=0;placeOnGround(car,61,-42);
+        for(let i=0;i<6;i++)updateDrive(.03,{turn:0,throttle:stop?0:1,brake:stop});
+        return Math.abs(speed);
+      }
+      result=trial(3,0,false)<trial(0,0,false)&&trial(0,1,true)>trial(0,0,true);
+    }finally{orders=prev;rain=wet;}
+    return result;
+  });
   check('가속·감속·조향·바퀴', () => {
     car.position.set(-20, 0, 35);
     yaw = 0;

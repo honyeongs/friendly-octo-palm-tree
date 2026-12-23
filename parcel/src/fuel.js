@@ -5,13 +5,15 @@ function forecastFuel(points) {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    litres += FUEL_PER_METRE * (planarDistance(a, b) + 3.8 * Math.max(0, b.y - a.y));
+    const surface=surfaceAt((a.x+b.x)*.5,(a.z+b.z)*.5);
+    const friction=surface==='grass'?1.3:surface==='dirt'?1.12:1;
+    litres += FUEL_PER_METRE * (planarDistance(a, b)*friction + 3.8 * Math.max(0, b.y - a.y));
   }
-  return litres;
+  return litres*(save.economy?.8:1);
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
-  const key = [save.chapter, from.id, to.id].join('/');
+  const key = [save.chapter, save.economy, from.id, to.id].join('/');
   if (!fuelLegCache.has(key))
     fuelLegCache.set(key, forecastFuel(findRoadRoute(from.zone, to.zone)));
   return fuelLegCache.get(key);

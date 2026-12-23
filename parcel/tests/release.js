@@ -203,7 +203,7 @@ function runChecks() {
   check('목적지 자동 배달·보상·주요 주문 2번', () => {
     at(orders[0].to);
     waitService();
-    return save.mainDone === 1 && save.coins === 50 && orders.find((o) => o.main).mainIndex === 1;
+    return save.mainDone === 1 && save.coins === 53 && orders.find((o) => o.main).mainIndex === 1;
   });
   fresh();
   check('3칸 적재 한도·수락 주문 유지', () => {
@@ -328,6 +328,24 @@ function runChecks() {
   setModal(null);
   orders = [];
   spawnOrders();
+  check('노면 분류 및 비포장 추가 연료',()=>{
+    const dirt=[{x:54,z:-81,y:12},{x:52,z:-82,y:12}];
+    return surfaceAt(8,8)==='road'&&surfaceAt(53,-82)==='dirt'&&surfaceAt(-70,-5)==='grass'
+      &&forecastFuel(dirt)>planarDistance(...dirt)*FUEL_PER_METRE;
+  });
+  check('빗길 제동 거리와 화물 중량',()=>{
+    const prev=orders,wet=rain;let result;
+    try{
+      function trial(weight,water,stop){
+        orders=weight?[{state:'cargo',slots:weight,to:'home1'}]:[];
+        rain=water;speed=stop?5:0;yaw=Math.PI;steer=0;placeOnGround(car,61,-42);
+        for(let i=0;i<6;i++)updateDrive(.03,{turn:0,throttle:stop?0:1,brake:stop});
+        return Math.abs(speed);
+      }
+      result=trial(3,0,false)<trial(0,0,false)&&trial(0,1,true)>trial(0,0,true);
+    }finally{orders=prev;rain=wet;}
+    return result;
+  });
   check('가속·감속·조향·바퀴', () => {
     car.position.set(-20, 0, 35);
     yaw = 0;

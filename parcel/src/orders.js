@@ -1,3 +1,13 @@
+function cargoSlots(){
+  return orders.reduce((count,o)=>count+(o.state==='cargo'?(o.slots||1):0),0);
+}
+let lastBump=-10;
+function onParcelImpact(force){
+  if(force<2.1||simTime-lastBump<.6)return;
+  lastBump=simTime; tone('bump');
+  for(const o of orders)if(o.state==='cargo'&&o.kind==='fragile')o.damaged=true;
+  for(let i=0;i<5;i++)spawnParticle(car.position.x,car.position.y+.65,car.position.z,C.yellow,.36);
+}
 function spawnOrders() {
   if (save.mainDone < 15 && !orders.some((o) => o.main)) {
     const i = save.mainDone,
@@ -189,7 +199,8 @@ function addParcel() {
 function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
-  save.coins += o.tip + bonus;
+  const parking = planarDistance(car.position,spot(o.to).zone)<=1.0 ? 3 : 0;
+  save.coins += o.tip + bonus + parking;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -220,7 +231,7 @@ function complete(o) {
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
-  notify('배달 완료! +' + (o.tip + bonus) + '🪙' + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
+  notify('배달 완료! +' + (o.tip + bonus + parking) + '🪙' + (parking?' · 정밀 주차 +3':'') + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
   persist();
 }
 function unlockWorld() {
