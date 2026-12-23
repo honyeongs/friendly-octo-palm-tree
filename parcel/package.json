@@ -1,0 +1,15 @@
+{
+  "name": "little-parcel",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node check.cjs"
+  },
+  "devDependencies": {
+    "three": "0.169.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1"
+  }
+}

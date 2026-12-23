@@ -1,0 +1,336 @@
+function spawnOrders() {
+  if (save.mainDone < 15 && !orders.some((o) => o.main)) {
+    const i = save.mainDone,
+      p = storyOrders[i];
+    orders.unshift({
+      id: nextOrderId++,
+      main: true,
+      mainIndex: i,
+      ...p,
+      tip: 38,
+      state: 'new',
+      age: 0,
+    });
+  }
+  // Always keep a separate offer board. Held parcels should not consume offer slots.
+  const candidates = dailyTemplates(save.day, save.chapter);
+  while (orders.filter((o) => !o.main && o.state === 'new').length < 5) {
+    const pool = candidates.filter((p) => !orders.some((o) => o.from === p[0] && o.to === p[1]));
+    if (!pool.length) break;
+    const far = pool.filter(
+        (p) =>
+          (spot(p[0]).x > 46 && spot(p[0]).z < -30) || (spot(p[1]).x > 46 && spot(p[1]).z < -30),
+      ),
+      wantFar =
+        save.chapter >= 2 &&
+        !orders.some((o) => !o.main && (spot(o.to).z < -40 || spot(o.from).z < -40)),
+      p = (wantFar && far.length ? far : pool)[
+        save.regularIndex++ % (wantFar && far.length ? far.length : pool.length)
+      ];
+    const distance = Math.hypot(
+      spot(p[0]).zone.x - spot(p[1]).zone.x,
+      spot(p[0]).zone.z - spot(p[1]).zone.z,
+    );
+    orders.push({
+      id: nextOrderId++,
+      main: false,
+      from: p[0],
+      to: p[1],
+      item: goods[p[2]],
+      person: p[3],
+      tip: 22 + p[2] + Math.floor(distance / 12),
+      state: 'new',
+      age: 0,
+      day: save.day,
+    });
+  }
+  renderOrders();
+  updateMarker();
+  persist();
+}
+function dailyTemplates(day, chapter) {
+  const eligible = regularTemplates.filter(
+    (p) => spot(p[0]).unlock <= chapter && spot(p[1]).unlock <= chapter,
+  );
+  return eligible
+    .map((p, i) => ({ p, rank: Math.sin((i + 1) * 127.1 + day * 311.7) * 43758.5453 }))
+    .sort((a, b) => a.rank - Math.floor(a.rank) - (b.rank - Math.floor(b.rank)))
+    .map((x) => x.p);
+}
+function nextDay() {
+  save.day++;
+  orders = orders.filter((o) => o.main || o.state !== 'new');
+  if (!['fuel', 'garage'].includes(selectedId) && !orders.some((o) => o.id === selectedId))
+    selectedId = null;
+  spawnOrders();
+  notify(save.day + '일째 · 새로운 이웃의 주문이 도착했어요');
+}
+function renderOrders() {
+  const queueOpen = $('#orders .orderQueue')?.open || false;
+  const card = (o) =>
+    '<div class="order ' +
+    (o.state === 'accepted' ? 'active' : o.state === 'cargo' ? 'cargo' : '') +
+    '"><div class="route">' +
+    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : '✉ 일반') +
+    ' · ' +
+    people[o.person || 0][0] +
+    '<span class="tip">+' +
+    o.tip +
+    '🪙</span></div><div class="item">' +
+    spot(o.from).name +
+    ' → ' +
+    spot(o.to).name +
+    '</div><b>' +
+    escapeHTML(o.item) +
+    '</b><div class="item">' +
+    (o.state === 'new'
+      ? escapeHTML(o.note || '주민을 조심하세요 · 배달 시간 제한은 없어요')
+      : o.state === 'accepted'
+        ? '수령 구역에 정차하세요'
+        : '배달 구역에 정차하세요') +
+    '</div><button data-id="' +
+    o.id +
+    '">' +
+    (o.state === 'new' ? '수락하기' : selectedId === o.id ? '안내 중' : '길 안내') +
+    '</button></div>';
+  const current = orders
+    .filter((o) => o.main || o.state !== 'new')
+    .sort((a, b) => (b.id === selectedId) - (a.id === selectedId));
+  const available = orders.filter((o) => !o.main && o.state === 'new');
+  $('#orders').innerHTML =
+    '<div class="focusLabel">' +
+    save.day +
+    '일째 · 일반 배달 ' +
+    save.regularDone +
+    '건 완료</div>' +
+    current.map(card).join('') +
+    (current.length
+      ? ''
+      : '<p class="emptyQueue">잠깐 쉬어도 괜찮아요.<br>새 주문을 펼쳐 다음 배달을 골라보세요.</p>') +
+    (available.length
+      ? '<details class="orderQueue" ' +
+        (queueOpen ? 'open' : '') +
+        '><summary>새 주문 ' +
+        available.length +
+        '개 보기</summary>' +
+        available.map(card).join('') +
+        '</details>'
+      : '');
+
+  $$('.order button').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const o = orders.find((o) => o.id === +b.dataset.id);
+        if (o.state === 'new') accept(o.id);
+        else {
+          selectedId = o.id;
+          renderOrders();
+          updateMarker();
+        }
+      }),
+  );
+  updateHUD();
+}
+function accept(id) {
+  if (!running || paused || mapOpen) return;
+  const o = orders.find((x) => x.id === id);
+  if (!o || o.state !== 'new') return;
+  if (!o.main && orders.filter((x) => !x.main && x.state !== 'new').length >= save.capacity + 1) {
+    notify('진행 중인 동네 배달을 먼저 마쳐 주세요.');
+    return;
+  }
+  o.state = 'accepted';
+  o.age = 0;
+  selectedId = id;
+  tone('accept');
+  spawnOrders();
+  notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
+}
+function activeTarget() {
+  const o =
+    orders.find((o) => o.id === selectedId && o.state !== 'new') ||
+    orders.find((o) => o.state === 'cargo') ||
+    orders.find((o) => o.state === 'accepted');
+  return o && spot(o.state === 'cargo' ? o.to : o.from);
+}
+function updateMarker() {
+  zoneMarkers.forEach((g, id) => {
+    const a = orders.some((o) => o.state === 'accepted' && o.from === id),
+      b = orders.some((o) => o.state === 'cargo' && o.to === id),
+      fuel = id === 'fuel' && save.chapter >= 2;
+    g.visible = a || b || id === 'post' || fuel;
+    g.children[1].visible = a || b || fuel || selectedId === 'garage';
+    g.children[2].visible = a || b || selectedId === 'garage' || selectedId === 'fuel';
+    g.children[0].material.color.set(b ? 0x176951 : a ? 0x205b91 : fuel ? 0x99732e : 0x708273);
+    g.children[2].material.color.set(b ? C.mint : C.yellow);
+    const text = b ? '배달 · 정차' : a ? '수령 · 정차' : fuel ? '⛽ 주유 · 정차' : '차고 · 정차';
+    if (g.userData.label !== text) {
+      const replacement = labelSprite(text, 2.4);
+      g.children[1].material.map.dispose();
+      g.children[1].material.dispose();
+      g.children[1].material = replacement.material;
+      g.userData.label = text;
+    }
+  });
+}
+function spot(id) {
+  return spots.find((s) => s.id === id);
+}
+function interact() {
+  if (!running || paused || mapOpen || Math.abs(speed) > 0.12) return;
+  if (nearSpot?.id === 'fuel') openFuelStation();
+  else if (nearSpot?.id === 'post' && !serviceOrder()) openGarage();
+  else if (nearSpot && !serviceOrder())
+    bubble(nearSpot.name + ' · ' + lines[spots.indexOf(nearSpot) % 7]);
+}
+function addParcel() {
+  syncParcels();
+}
+function complete(o) {
+  if (!orders.includes(o) || o.state !== 'cargo') return;
+  const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
+  save.coins += o.tip + bonus;
+  orders.splice(orders.indexOf(o), 1);
+  if (!o.main) save.regularDone++;
+  save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
+  save.deliveryLog = save.deliveryLog.slice(0, 50);
+  if (o.main) {
+    if (o.mainIndex !== save.mainDone) throw Error('주요 주문 순서 불일치');
+    save.completed.push(o.mainIndex);
+    save.mainDone++;
+    const chapter = Math.min(5, 1 + Math.floor(save.mainDone / 3));
+    if (chapter !== save.chapter) {
+      save.chapter = chapter;
+      unlockWorld();
+      showLetter(chapter - 1);
+    }
+    if (save.mainDone === 15) {
+      $('#letterFrom').textContent = '마지막 편지 · 우리 마을의 배달부';
+      $('#letterText').textContent =
+        '열다섯 번의 배달이 마을을 다시 이어 주었어요. Little Parcel Co.의 문은 앞으로도 열려 있어요. 일반 배달과 밤의 축제를 자유롭게 즐겨 주세요.';
+      setModal('letter');
+    }
+  }
+  residents
+    .filter((r) => r.userData.name === people[o.person || 0][0])
+    .forEach((r) => (r.userData.waveUntil = simTime + 3));
+  syncParcels();
+  confetti();
+  tone('coin');
+  bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
+  if (selectedId !== 'fuel') selectedId = null;
+  spawnOrders();
+  notify('배달 완료! +' + (o.tip + bonus) + '🪙' + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
+  persist();
+}
+function unlockWorld() {
+  scene.userData.bridge.visible = save.chapter >= 2;
+  gateGroups[0].visible = save.chapter < 2;
+  gateGroups[1].visible = save.chapter < 3;
+  const h = spot('harbor');
+  if (h.group) {
+    h.group.visible = true;
+    const shutter = h.group.getObjectByName('marketShutter');
+    if (shutter) shutter.visible = save.chapter < 3;
+  }
+  navCache.clear();
+  routeTarget = '';
+  if (save.chapter >= 5 && !festival.length) {
+    for (let i = 0; i < 35; i++) {
+      const l = mesh(
+        new THREE.SphereGeometry(0.26, 10, 8),
+        new THREE.MeshStandardMaterial({
+          color: [C.yellow, C.rose, C.peach][i % 3],
+          emissive: [C.yellow, C.rose, C.peach][i % 3],
+          emissiveIntensity: 1.2,
+        }),
+        false,
+      );
+      const t = i / 34;
+      l.position.set(-2 + t * 12, 4.68 - Math.sin(t * Math.PI) * 0.6, 17);
+      scene.add(l);
+      festival.push(l);
+    }
+    gameTime = 0.81;
+  }
+  if (save.chapter < 5 && festival.length) {
+    festival.forEach((l) => {
+      scene.remove(l);
+      l.geometry.dispose();
+      l.material.dispose();
+    });
+    festival = [];
+  }
+}
+function serviceOrder() {
+  if (!nearSpot) return null;
+  return (
+    orders.find((o) => o.state === 'cargo' && o.to === nearSpot.id) ||
+    orders.find((o) => o.state === 'accepted' && o.from === nearSpot.id) ||
+    null
+  );
+}
+function updateService(dt) {
+  if (gameOver) return;
+  const o = serviceOrder();
+  if (!o) {
+    stopTimer = 0;
+    serviceId = null;
+    $('#prompt').classList.toggle('hidden', !['post', 'fuel'].includes(nearSpot?.id));
+    if (nearSpot?.id === 'post') $('#prompt').textContent = 'E · 우체국 차고';
+    if (nearSpot?.id === 'fuel')
+      $('#prompt').textContent =
+        Math.abs(speed) > 0.12 ? '⛽ 원 안에 정차한 뒤 E · 주유' : 'E · 주유하기 · 1 L = 2 동전';
+    return;
+  }
+  $('#prompt').classList.remove('hidden');
+  if (o.state === 'accepted' && orders.filter((x) => x.state === 'cargo').length >= save.capacity) {
+    stopTimer = 0;
+    $('#prompt').textContent = '🚐 가득 찼어요 · 기존 물품을 먼저 배달해 주세요';
+    return;
+  }
+  if (serviceId !== o.id) {
+    stopTimer = 0;
+    serviceId = o.id;
+  }
+  if (Math.abs(speed) > 0.12) {
+    stopTimer = 0;
+    $('#prompt').textContent = '브레이크를 밟고 원 안에 완전히 정차하세요';
+    return;
+  }
+  stopTimer += dt;
+  $('#prompt').textContent =
+    (o.state === 'cargo' ? '배달하는 중' : '물품을 싣는 중') +
+    ' · ' +
+    Math.min(100, Math.floor((stopTimer / STOP_SECONDS) * 100)) +
+    '%';
+  if (stopTimer >= STOP_SECONDS) {
+    stopTimer = 0;
+    serviceId = null;
+    if (o.state === 'cargo') complete(o);
+    else {
+      o.state = 'cargo';
+      o.age = 0;
+      syncParcels();
+      tone('pickup');
+      if (selectedId !== 'fuel') selectedId = o.id;
+      renderOrders();
+      updateMarker();
+      persist();
+      notify(o.item + ' 수령 완료 · ' + spot(o.to).name + '으로 가요');
+    }
+  }
+}
+function storyThanks(o) {
+  return (
+    {
+      bridge: '마지막 석재까지 도착했어. 다리를 열자!',
+      market: '간판과 열쇠가 왔구나. 시장을 다시 열겠네!',
+      lighthouse: '렌즈가 꼭 맞아! 오늘 밤부터 등대가 빛날 거야.',
+      festival: '등불 준비 끝! 이제 우리 모두의 축제야.',
+      ending: '우리의 마음을 이어 주어서 고마워.',
+    }[o.event] ||
+    o.note ||
+    lines[o.person || 0]
+  );
+}
