@@ -1,21 +1,103 @@
+function addVanTrim(body) {
+  const trim = new THREE.Group();
+  trim.name = 'coachwork';
+  carVisual.add(trim);
+  const detail = (name, dimensions, pos, radius, color) => {
+    const part = roundedBox(...dimensions, radius, color);
+    part.name = name;
+    part.position.set(...pos);
+    trim.add(part);
+    return part;
+  };
+  const paintPart = (part) => {
+    part.material.dispose();
+    part.material = body.material;
+  };
+  const data = carVisual.userData;
+  data.lenses = [];
+  data.wipers = [];
+  detail('creamRoof', [2.54, 0.19, 3.97], [0, 2.95, -0.12], 0.1, C.cream);
+  detail('doorTrim', [2.71, 0.08, 4.54], [0, 1.89, 0], 0.035, C.cream);
+  detail('splitWindow', [0.055, 0.73, 0.055], [0, 2.46, 1.92], 0.018, C.cream);
+  for (const side of [-1, 1]) {
+    for (const z of [-1.3, 1.25]) {
+      const arch = mesh(new THREE.TorusGeometry(0.64, 0.11, 7, 18, Math.PI), body.material);
+      arch.rotation.y = side * Math.PI / 2;
+      arch.position.set(side * 1.62, 0.61, z);
+      trim.add(arch);
+    }
+    detail('runningBoard', [0.27, 0.11, 1.27], [1.54 * side, 0.59, -0.02], 0.045, C.cream);
+    detail('mirrorArm', [0.43, 0.07, 0.07], [1.55 * side, 2.08, 1.4], 0.025, C.ink);
+    paintPart(detail('mirror', [0.32, 0.4, 0.12], [1.78 * side, 2.2, 1.4], 0.09, C.mint));
+    detail('mirrorGlass', [0.25, 0.32, 0.04], [1.78 * side, 2.2, 1.3], 0.07, 0x98baca);
+    detail('doorHandle', [0.06, 0.08, 0.39], [side * 1.54, 1.7, -0.12], 0.02, C.cream);
+    detail('rearPane', [0.07, 0.62, 1.24], [side * 1.44, 2.47, -1.04], 0.035, 0x506e73);
+    const pot = new THREE.Group();
+    pot.name = 'wiper';
+    pot.position.set(side * 0.52, 2.16, 1.97);
+    const blade = roundedBox(0.038, 0.52, 0.036, 0.01, C.ink);
+    blade.position.y = 0.24;
+    pot.add(blade);
+    trim.add(pot);
+    data.wipers.push(pot);
+    const stop = detail('brakeLight', [0.22, 0.26, 0.08], [1.09 * side, 1.23, -2.35], 0.06, 0xb33732);
+    const back = detail('reverseLight', [0.22, 0.12, 0.08], [1.09 * side, 0.99, -2.35], 0.045, 0xb2c5bd);
+    const signal = detail('turnLight', [0.22, 0.15, 0.08], [1.09 * side, 1.5, -2.35], 0.06, 0xc88732);
+    const front = detail('frontTurnLight', [0.2, 0.15, 0.08], [1.16 * side, 1.58, 2.31], 0.06, 0xc88732);
+    data.lenses.push({ side, stop, back, signal, front });
+  }
+  // A soft oval stays visible on low settings, independent of the shadow map.
+  const shadow = mesh(new THREE.PlaneGeometry(4.9, 6.5), new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 v;void main(){vec2 p=2.*v-1.;float a=1.-smoothstep(.2,1.,dot(p,p));gl_FragColor=vec4(.105,.075,.04,.38*a);}',
+  }), false);
+  shadow.name = 'contactShadow';
+  shadow.position.y = 0.095;
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 3;
+  car.add(shadow);
+  data.shadow = shadow;
+}
+function animateVan() {
+  const data = carVisual.userData;
+  for (const { side, stop, signal, front, back } of data.lenses) {
+    const flash = side * steer > 0.45 && Math.sin(simTime * 8) > 0;
+    stop.material.emissive.setHex(car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0);
+    back.material.emissive.setHex(speed < -0.1 ? 0xfffce2 : 0);
+    signal.material.emissive.setHex(flash ? 0xffa918 : 0);
+    front.material.emissive.copy(signal.material.emissive);
+  }
+  for (const arm of data.wipers) arm.rotation.z = rain ? 1.07 * Math.cos(simTime * 7) : 1.07;
+  const blink = simTime % 3.85 < 0.14;
+  for (const eye of data.eyes) eye.scale.y = blink ? 0.005 : 0.037;
+  data.cat.rotation.z = 0.055 * Math.sin(simTime * 2.6) - steer * 0.2;
+  data.cat.rotation.y = Math.sin(simTime * 0.87) * 0.38;
+  data.cat.position.y = 2.46 + Math.sin(simTime * 3.2) * 0.017;
+  const { x, z } = car.position, sx = Math.cos(yaw), sz = -Math.sin(yaw);
+  const crossSlope = (terrainHeight(x + sx, z + sz) - terrainHeight(x - sx, z - sz)) * 0.5;
+  const grade = (terrainHeight(x - sz, z + sx) - terrainHeight(x + sz, z - sx)) * 0.5;
+  data.shadow.quaternion.setFromUnitVectors(data.shadowAxis, data.shadowNormal.set(-crossSlope, 1, -grade).normalize());
+}
 function makeCar() {
   car = new THREE.Group();
   carVisual = new THREE.Group();
   car.add(carVisual);
   scene.add(car);
-  const body = roundedBox(2.65, 1.8, 4.25, 0.45, C.mint);
-  body.position.y = 1.35;
+  const body = roundedBox(2.65, 1.36, 4.25, 0.45, C.mint);
+  body.position.y = 1.25;
   body.name = 'paint';
   carVisual.add(body);
-  const cab = roundedBox(2.5, 1.05, 3.45, 0.35, C.cream);
-  cab.position.set(0, 2.3, -0.15);
+  const cab = roundedBox(2.5, 0.96, 3.65, 0.35, C.cream);
+  cab.position.set(0, 2.35, -0.15);
   carVisual.add(cab);
-  const glass = roundedBox(2.12, 0.77, 0.08, 0.13, 0x537b81);
-  glass.position.set(0, 2.35, 1.62);
+  const glass = roundedBox(2.12, 0.65, 0.08, 0.13, 0x537b81);
+  glass.position.set(0, 2.46, 1.84);
   carVisual.add(glass);
-  for (const x of [-1.27, 1.27]) {
-    const side = roundedBox(0.06, 0.7, 1.25, 0.02, 0x5e8990);
-    side.position.set(x, 2.35, 0.6);
+  for (const x of [-1.44, 1.44]) {
+    const side = roundedBox(0.06, 0.62, 1.56, 0.02, 0x5e8990);
+    side.position.set(x, 2.47, 0.72);
     carVisual.add(side);
   }
   for (const x of [-1.58, 1.58])
@@ -41,7 +123,7 @@ function makeCar() {
         emissiveIntensity: 0.1,
       }),
     );
-    lamp.position.set(x, 1.27, 2.19);
+    lamp.position.set(x, 1.27, 2.33);
     carVisual.add(lamp);
     headlights.push(lamp);
     const light = new THREE.SpotLight(0xffe8ac, 0, 24, 0.42, 0.65);
@@ -56,11 +138,8 @@ function makeCar() {
   for (const x of [-0.58, 0.58]) {
     const rear = roundedBox(0.88, 0.58, 0.08, 0.1, 0x537b81);
     rear.name = 'rearGlass';
-    rear.position.set(x, 2.5, -2.12);
+    rear.position.set(x, 2.49, -2.156);
     carVisual.add(rear);
-    const tail = roundedBox(0.2, 0.32, 0.08, 0.06, C.rose);
-    tail.position.set(x * 1.8, 0.98, -2.24);
-    carVisual.add(tail);
   }
   const rearSign = flatSign('LITTLE PARCEL', 1.7, 0.34);
   rearSign.name = 'rearBadge';
@@ -80,17 +159,17 @@ function makeCar() {
   carVisual.add(backBumper);
   for (let i = 0; i < 5; i++) {
     const rib = roundedBox(1, 0.05, 0.07, 0.01, 0x547f73);
-    rib.position.set(0, 1.03 + i * 0.12, 2.2);
+    rib.position.set(0, 1.03 + i * 0.12, 2.34);
     carVisual.add(rib);
   }
   for (const x of [-1.08, 1.08]) {
     const rail = roundedBox(0.13, 0.2, 3.25, 0.04, C.wood);
-    rail.position.set(x, 2.98, -0.2);
+    rail.position.set(x, 3.22, -0.2);
     carVisual.add(rail);
   }
   for (let i = 0; i < 5; i++) {
     const slat = roundedBox(2.2, 0.12, 0.18, 0.025, C.wood);
-    slat.position.set(0, 2.88, -1.55 + i * 0.65);
+    slat.position.set(0, 3.1, -1.55 + i * 0.65);
     carVisual.add(slat);
   }
   rackFlowers = new THREE.Group();
@@ -99,20 +178,30 @@ function makeCar() {
     ellipsoid(
       rackFlowers,
       [0.11, 0.09, 0.11],
-      [-1.16, 3.12, -1.5 + i * 0.34],
+      [-1.16, 3.35, -1.5 + i * 0.34],
       i % 2 ? C.rose : C.yellow,
     );
   parcelGroup = new THREE.Group();
   carVisual.add(parcelGroup);
+  addVanTrim(body);
+  const data = carVisual.userData;
+  data.shadowAxis = new THREE.Vector3(0, 0, 1);
+  data.shadowNormal = new THREE.Vector3();
   const cat = new THREE.Group();
+  cat.name = 'coPilot';
+  data.cat = cat;
+  data.eyes = [];
   ellipsoid(cat, [0.25, 0.27, 0.22], [0, 0, 0], 0xd49d70);
+  ellipsoid(cat, [0.15, 0.095, 0.055], [0, -0.075, 0.2], C.cream);
+  ellipsoid(cat, [0.042, 0.032, 0.03], [0, -0.035, 0.25], 0xb36952);
   for (const x of [-0.16, 0.16]) {
     const ear = mesh(new THREE.ConeGeometry(0.1, 0.19, 3), mat(0xd49d70));
     ear.position.set(x, 0.26, 0);
     cat.add(ear);
-    ellipsoid(cat, [0.025, 0.035, 0.02], [x * 0.7, 0.04, 0.21], C.ink);
+    data.eyes.push(ellipsoid(cat, [0.025, 0.037, 0.02], [x * 0.7, 0.04, 0.21], C.ink));
+    ellipsoid(cat, [0.033, 0.024, 0.02], [x, -0.055, 0.18], C.rose);
   }
-  cat.position.set(-0.6, 2.33, 1.74);
+  cat.position.set(-0.6, 2.46, 1.94);
   carVisual.add(cat);
   car.position.set(-32, 0, 34);
   car.rotation.y = yaw;
@@ -244,6 +333,7 @@ function updateDrive(dt, input = null) {
     w.pivot.rotation.y = w.front ? steer * 0.65 : 0;
     w.tire.rotateY((-speed * dt) / 0.52);
   });
+  animateVan();
   nearSpot =
     spots.find(
       (s) =>

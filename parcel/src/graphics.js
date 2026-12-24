@@ -129,19 +129,64 @@ function addLamp(x, z) {
 }
 function addResident(name, x, z, c) {
   const g = new THREE.Group();
-  const body = mesh(geom('CapsuleGeometry', 0.55, 1.0, 5, 10), mat(c));
-  body.position.y = 1.15;
+  const index = residents.length;
+  const skin = [0xf2c69f, 0xe4ad8c, 0xba8066, 0xd29c76][index % 4];
+  const hair = [0x765341, 0x9f5741, 0x443736, 0x68625e, 0xb97e4d][index % 5];
+  const trim = [0xfff6de, 0xb05461, 0x476977, 0x40576f, 0x945647, 0x50677e, 0x679779][index % 7];
+  const body = mesh(geom('CapsuleGeometry', 0.54, 0.48, 4, 10), mat(c));
+  body.position.y = 1.24;
   g.add(body);
-  const head = mesh(geom('SphereGeometry', 0.62, 16, 12), mat(0xf2c69f));
-  head.position.y = 2.25;
-  g.add(head);
-  for (const sx of [-0.22, 0.22]) {
-    const eye = mesh(geom('SphereGeometry', 0.055, 8, 6), mat(C.ink), false);
-    eye.position.set(sx, 2.35, 0.57);
-    g.add(eye);
+  const face = new THREE.Group();
+  face.position.y = 2.31;
+  g.add(face);
+  ellipsoid(face, [0.66, 0.65, 0.63], [0, 0, 0], skin);
+  const eyes = [];
+  for (const side of [-1, 1]) {
+    eyes.push(ellipsoid(face, [0.059, 0.085, 0.055], [side * 0.22, 0.02, 0.59], C.ink));
+    ellipsoid(face, [0.092, 0.056, 0.035], [side * 0.34, -0.1, 0.53], 0xe98e82);
+    ellipsoid(face, [0.145, 0.31, 0.23], [side * 0.53, 0.18, 0.15], hair);
+    if (index === 2) {
+      const rim = mesh(new THREE.TorusGeometry(0.179, 0.022, 5, 14), mat(C.ink), false);
+      rim.position.set(side * 0.2, 0.015, 0.644);
+      face.add(rim);
+    }
   }
+  const smile = mesh(new THREE.TorusGeometry(0.107, 0.022, 5, 12, 2.0), mat(0x78493b), false);
+  smile.position.set(0, -0.11, 0.615);
+  smile.rotation.z = -Math.PI / 2 - 1;
+  face.add(smile);
+  ellipsoid(face, [0.685, 0.57, 0.59], [0, 0.16, -0.135], hair);
+  ellipsoid(face, [0.46, 0.185, 0.215], [-0.15, 0.4, 0.38], hair).rotation.z = 0.24;
+  if (index === 0) {
+    for (const sx of [-0.36, 0, 0.36])
+      ellipsoid(face, [0.37, 0.38, 0.56], [sx, 0.77 - Math.abs(sx) * 0.24, 0], C.cream);
+  } else if (index % 3 === 1 && index !== 4) {
+    for (const sx of [-0.58, 0.58])
+      ellipsoid(face, [0.25, 0.26, 0.23], [sx, 0.41, -0.18], hair);
+    ellipsoid(face, [0.17, 0.15, 0.14], [0.5, 0.46, 0.31], C.yellow);
+  } else if (index !== 2) {
+    const hat = index === 4 ? C.yellow : index === 3 ? C.cream : trim;
+    ellipsoid(face, [0.69, 0.37, 0.69], [0, 0.5, 0], hat);
+    ellipsoid(face, [0.73, 0.074, 0.79], [0, 0.48, 0.12], hat);
+    ellipsoid(face, [0.11, 0.11, 0.11], [0, 0.69, 0.6], index === 3 ? trim : C.cream);
+  }
+  ellipsoid(g, [0.55, 0.13, 0.53], [0, 1.71, 0], trim);
+  const bib = roundedBox(0.64, 0.66, 0.09, 0.08, trim);
+  bib.position.set(0, 1.17, 0.49);
+  if (index > 1) bib.scale.y = 0.36;
+  g.add(bib);
+  const canopy = new THREE.Group();
+  const cap = mesh(new THREE.SphereGeometry(1.15, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2), mat(c));
+  cap.material.side = THREE.DoubleSide;
+  cap.scale.y = 0.4;
+  cap.position.set(0.03, 3.65, 0);
+  const staff = mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.68, 6), mat(C.wood), false);
+  staff.position.set(-0.69, 2.54, 0.18);
+  canopy.add(cap, staff);
+  canopy.visible = false;
+  g.add(canopy);
   g.position.set(x, 0, z);
-  g.userData = { name, origin: new THREE.Vector3(x, 0, z), phase: Math.random() * 9 };
+  g.userData = { name, origin: new THREE.Vector3(x, 0, z), phase: Math.random() * 9, face, eyes, smile, canopy, skin };
   scene.add(g);
   residents.push(g);
 }
@@ -324,7 +369,11 @@ function decorateBuilding(s) {
       awning.rotation.x = 0.16;
     }
   } else {
-    g.children[1].scale.y = s.id === 'home2' ? 1.2 : 0.8;
+    const number = Number(s.id.slice(4));
+    const roofs = [0xb76a5c, 0x597c71, 0xb36979, 0x5f7787, 0xc58b5c, 0x668991,
+      0xb15b47, 0x897299, 0xc77f5f, 0x53687f, 0x567c67, 0xa67048];
+    g.children[1].scale.y = [0.78, 1.08, 0.91, 1.2][number % 4];
+    g.children[1].material.color.set(roofs[number - 1] ?? 0x8c7764);
     const shutter = box(0.35, 1.3, 0.15, -2.85, 3.15, 3.4, 0x86a48d);
     box(0.35, 1.3, 0.15, 2.85, 3.15, 3.4, 0x86a48d);
   }
@@ -332,6 +381,95 @@ function decorateBuilding(s) {
   chimney.name = 'chimney';
   puffs.push({ x: s.x + 2, z: s.z, y: terrainHeight(s.x, s.z) + 7.7, phase: Math.random() * 8 });
   refineFacade(s, box);
+  cladBuilding(s);
+}
+// Local batches keep each house's trim together during camera fades.
+function cladBuilding(s) {
+  const g = s.group, roof = g.children[1], home = s.id.startsWith('home');
+  const number = home ? Number(s.id.slice(4)) : 0;
+  const trim = [], panes = [], ivory = 0xffefd4;
+  const accent = home ? roof.material.color.getHex() : 0x637c70;
+  const board = (x, y, z, w, h, d, color, roll = 0) => trim.push([x,y,z,w,h,d,color,roll]);
+  const halfWidth = 3.8 * g.children[0].scale.x;
+  const glass = number % 2 ? 0x70969b : 0x658798;
+  for (const side of [-1, 1]) {
+    // Side windows and sills under a deep projecting eave.
+    const x = side * (halfWidth + 0.055);
+    board(x,0.57,0,0.1,0.55,5.66,accent);
+    board(x,5.42,0,0.22,0.22,6.38,ivory);
+    for (const z of [-1.38,1.38]) {
+      if (s.id === 'flower' && side === -1) continue;
+      board(x,2.72,z,0.14,1.97,1.74,ivory);
+      panes.push([x+side*0.1,2.72,z,0.08,1.7,1.48,glass,0]);
+      board(x+side*0.16,2.72,z,0.07,1.74,0.075,ivory);
+      board(x+side*0.16,3,z,0.07,0.088,1.5,ivory);
+      board(x,1.72,z,0.5,0.16,1.94,accent);
+    }
+    const bx = side * 1.83;
+    board(bx,2.85,-3.34,1.91,2.04,0.15,ivory);
+    panes.push([bx,2.85,-3.44,1.68,1.83,0.08,glass,0]);
+    board(bx,2.85,-3.5,0.09,1.85,0.07,ivory);
+    board(bx,3.15,-3.5,1.74,0.09,0.07,ivory);
+    board(bx,1.81,-3.49,2.12,0.25,0.52,accent);
+    board(bx,2.04,-3.57,1.7,0.27,0.3,0x699465);
+    for (let j = -1; j <= 1; j++)
+      board(bx+j*0.46,2.19,-3.6,0.23,0.19,0.2,j===0 ? C.yellow : C.peach,0.3*j);
+    if (home) {
+      board(side*2,3.16,3.41,1.36,0.087,0.075,ivory);
+      board(side*2,3.16,3.41,0.08,1.33,0.075,ivory);
+      board(side*0.78,1.48,3.37,0.14,2.84,0.16,ivory);
+    }
+  }
+  board(0,0.6,-3.34,6.55,0.59,0.14,accent);
+  board(0,5.37,-3.35,6.9,0.24,0.2,ivory);
+  if (home) {
+    board(0,2.91,3.37,1.72,0.16,0.16,ivory);
+    board(0,2.17,3.38,0.86,0.66,0.08,glass);
+    board(0.42,1.33,3.48,0.14,0.14,0.15,C.yellow);
+    board(4,0.34,4.4,0.15,0.66,0.15,C.wood);
+    board(4,1,4.82,0.45,0.075,0.05,C.ink);
+    if (number % 3 === 2 && number >= 7) {
+      for (const x of [-1.45,-0.73,0,0.73,1.45]) board(x,4.36,4.42,0.08,0.6,0.08,ivory);
+      board(0,4.65,4.42,3.08,0.09,0.1,accent);
+    }
+  }
+  if (roof.visible) {
+    const rise = 2.6 * roof.scale.y, span = 4.25 * roof.scale.x;
+    const depth = 7.5 * roof.scale.z;
+    for (const side of [-1,1]) {
+      const slope = -side*Math.atan2(rise,span);
+      for (const end of [-1,1])
+        board(side*span/2,5.7+rise/2,end*(depth/2+0.04),Math.hypot(span,rise)+0.15,0.17,0.19,ivory,slope);
+      for (let i=1;i<6;i++)
+        board(side*span*i/6,5.72+rise*(1-i/6),0,0.11,0.072,depth,roof.material.color.clone().multiplyScalar(0.82).getHex(),slope);
+      board(side*span,5.67,0,0.18,0.19,depth+0.12,ivory);
+    }
+    board(0,5.74+rise,0,0.25,0.19,depth+0.29,accent);
+    if (home && rise > 2.2) {
+      for (const end of [-1,1]) {
+        board(0,6.62,end*3.8,1.3,1.16,0.14,ivory);
+        panes.push([0,6.62,end*3.9,1.08,0.94,0.07,glass,0]);
+        board(0,6.62,end*3.96,0.08,0.94,0.07,ivory);
+      }
+    }
+  }
+  for (const parts of [trim, panes]) {
+    const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat(0xffffff), parts.length);
+    const dummy = new THREE.Object3D();
+    parts.forEach(([x,y,z,w,h,d,color,roll],i)=>{
+      dummy.position.set(x,y,z);
+      dummy.scale.set(w,h,d);
+      dummy.rotation.z=roll;
+      dummy.updateMatrix();
+      batch.setMatrixAt(i,dummy.matrix);
+      batch.setColorAt(i,new THREE.Color(color));
+    });
+    batch.userData.window = parts === panes;
+    batch.receiveShadow = true;
+    // The underlying walls and roof already participate in visibility tests.
+    batch.raycast = () => {};
+    g.add(batch);
+  }
 }
 function refineFacade(s, box) {
   const g = s.group,
@@ -645,18 +783,21 @@ function makeDetails() {
   );
 
   residents.forEach((r) => {
-    const arm = roundedBox(0.22, 0.75, 0.25, 0.08, r.children[0].material.color);
-    arm.position.set(0.65, 1.4, 0);
-    r.add(arm);
-    r.userData.arm = arm;
-    if (r.userData.walker) {
-      r.userData.legs = [];
-      for (const side of [-1, 1]) {
-        const leg = roundedBox(0.25, 0.6, 0.3, 0.07, 0x65776c);
-        leg.position.set(side * 0.27, 0.35, 0);
-        r.add(leg);
-        r.userData.legs.push(leg);
-      }
+    r.userData.legs = [];
+    for (const side of [-1,1]) {
+      const arm = new THREE.Group();
+      arm.position.set(side*0.5,1.57,0);
+      ellipsoid(arm,[0.17,0.34,0.17],[side*0.08,-0.2,0],r.children[0].material.color);
+      ellipsoid(arm,[0.14,0.15,0.14],[side*0.12,-0.5,0.04],r.userData.skin);
+      r.add(arm);
+      if(side===1) r.userData.arm=arm;
+      else r.userData.leftArm=arm;
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.23, 0.7, 0);
+      ellipsoid(leg,[0.15,0.38,0.15],[0,-0.2,0],0x65776c);
+      ellipsoid(leg,[0.17,0.13,0.24],[0,-0.54,0.07],0x685044);
+      r.add(leg);
+      r.userData.legs.push(leg);
     }
   });
 }
@@ -735,6 +876,23 @@ function updateWeather(dt) {
   rippleMesh.instanceMatrix.needsUpdate = true;
 }
 function updateNature(dt) {
+  for (const resident of residents) {
+    const {phase, walker, canopy, eyes, smile, leftArm, face, waveUntil} = resident.userData;
+    const nearby = planarDistance(resident.position, car.position)<10;
+    const chatting = nearby && !walker && Math.abs(speed)<1;
+    const t = simTime + phase;
+    if (!walker && nearby) {
+      const angle = Math.atan2(car.position.x-resident.position.x,car.position.z-resident.position.z);
+      const delta = angle-resident.rotation.y;
+      resident.rotation.y += Math.atan2(Math.sin(delta),Math.cos(delta)) * (1-Math.exp(-3*dt));
+    }
+    canopy.visible = !!rain;
+    leftArm.rotation.x = rain ? -0.4 : walker ? Math.sin(t*5)*0.32 : -0.12;
+    face.rotation.x = chatting ? 0.1*Math.sin(t*4) : 0;
+    face.rotation.z = waveUntil>simTime ? 0.16 : Math.sin(t*1.3)*0.036;
+    smile.scale.y = chatting ? 1 + Math.sin(t*9)*0.38 : 1;
+    for(const eye of eyes)eye.scale.y = t%3.38<0.12 ? 0.012 : 0.085;
+  }
   birds.forEach((b, i) => {
     if (Math.hypot(b.position.x - car.position.x, b.position.z - car.position.z) < 6)
       b.userData.fly = 4;

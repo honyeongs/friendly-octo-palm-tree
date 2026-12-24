@@ -137,7 +137,10 @@ function makeTerrain() {
         z = WORLD.z + dz,
         h = r > 1 ? authoredTerrainHeight(x, z) : gridHeight(ix, iz);
       vertices.push(x, h - 0.02, z);
-      const color = new THREE.Color(0xa6c38b).lerp(new THREE.Color(0x8caf7c), h / 18);
+      const color = new THREE.Color(0x99be7b).lerp(new THREE.Color(0x76a578), h / 18);
+      const mottling=.5+.22*Math.sin(.29*x+.2*z)+.19*Math.cos(.35*z-.15*x)+.09*Math.sin(x*1.8+z);
+      color.lerp(new THREE.Color(0xc1d78e),mottling*.66);
+      color.lerp(new THREE.Color(0xeacb96),THREE.MathUtils.smoothstep(r,.911,.976));
       colors.push(color.r, color.g, color.b);
       if (ix < rx && iz < rz) {
         const j = (iz + rz) * columns + ix + rx;
@@ -816,6 +819,7 @@ function makeWorld() {
   stars = pointField(260, 0xfff2c4, 0.28, 150, 35, 85);
   fireflies = pointField(55, 0xffec80, 0.15, 60, 0.5, 5);
   makeDetails();
+  makeVerge();
   makeWeather();
   makeTraffic();
   for (const [x, z, sx, sy, sz] of [
@@ -906,8 +910,92 @@ function addRoad(points, width, color = C.road, y = ROAD_Y, track = true, kind =
   road.userData.curve = curve;
   curve.userData = { width,kind };
   if(track)indexSurface(curve,width,kind);
+  if(track){
+    road.userData.paved=true;
+    road.receiveShadow=true;
+    const colors=[];
+    for(let i=0;i<vertices.length;i+=3){
+      const x=vertices[i],z=vertices[i+2];
+      const mix=.905+.047*Math.sin(3.4*x+z)*Math.sin(z*1.7)+.046*Math.cos(z*.5-x*.69);
+      colors.push(mix,mix,mix);
+    }
+    g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    road.material.vertexColors=true;
+  }
   if (track) roadCurves.push(curve);
   return road;
+}
+function makeVerge(){
+  const batch=(geometry,items,material=mat(0xffffff))=>{
+    if(!items.length)return;
+    const field=new THREE.InstancedMesh(geometry,material,items.length);
+    const o=new THREE.Object3D();
+    items.forEach(([x,y,z,w,h,d,angle,color],i)=>{
+      o.position.set(x,terrainHeight(x,z)+y,z);
+      o.rotation.y=angle;o.scale.set(w,h,d);o.updateMatrix();field.setMatrixAt(i,o.matrix);
+      field.setColorAt(i,new THREE.Color(color));
+    });
+    field.receiveShadow=true;field.computeBoundingSphere();scene.add(field);return field;
+  };
+  const stones=[],hedge=[],tufts=[],blossom=[],patches=[];
+  const random=(()=>{let s=531;return ()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)})();
+  for(const curve of roadCurves){
+    const width=curve.userData.width, count=Math.floor(curve.getLength()/1.2);
+    for(let i=1;i<count;i++){
+      const center=curve.getPointAt(i/count),v=curve.getTangentAt(i/count);
+      if(spots.some(s=>planarDistance(center,s.zone)<4.6))continue;
+      for(const sign of [-1,1]){
+        const offset=width*.5+.13;
+        const x=center.x+sign*v.z*offset,z=center.z-sign*v.x*offset;
+        if(surfaceAt(x,z)!=='grass'||Math.abs(terrainHeight(x,z)-terrainHeight(center.x,center.z))>.35)continue;
+        if(z>-10&&x<50)stones.push([x,.035,z,.37,.105,1.13,Math.atan2(v.x,v.z),i%3?0xe2c9a9:0xd3b899]);
+        else for(let k=0;k<4;k++)tufts.push([x+random()*.4,.08,z+random()*.45,.09,.12+random()*.23,.075,random()*6,0x82a75a]);
+      }
+    }
+  }
+  // A low planted edge frames the path and keeps the entrance and sight lines clear.
+  for(let j=0;j<67;j++){
+    const a=j*2*Math.PI/67,x=86+13.45*Math.cos(a),z=14+10.25*Math.sin(a);
+    if((z>19&&x>76&&x<84)||j%15<2||surfaceAt(x,z)!=='grass')continue;
+    hedge.push([x,.31,z,1.12,.53+random()*.27,.93,a, j%2?0x5e935e:0x71a064]);
+    for(let i=0;i<6;i++)blossom.push([x+random()-.5,.84+random()*.2,z+random()-.5,.135,.13,.15,a,[0xffc3bb,0xffedcb,0xf6c464][j%3]]);
+  }
+  for(let n=0;n<430;n++){
+    const x=WORLD.x+(random()*2-1)*99,z=WORLD.z+(random()*2-1)*96;
+    if(Math.hypot((x-WORLD.x)/WORLD.rx,(z-WORLD.z)/WORLD.rz)>.92||surfaceAt(x,z)!=='grass'||!canDrive(x,z)||spots.some(s=>planarDistance(s,{x,z})<8))continue;
+    for(let i=0;i<11;i++){
+      const u=x+random()*2-1,v=z+random()*2-1;
+      tufts.push([u,.1,v,.085,.12+random()*.3,.09,random()*6,i%2?0x8db36c:0xbbcd71]);
+      if(i<3&&n%3===0)blossom.push([u,.24,v,.11,.08,.12,0,n%2?0xffda87:0xfff8d6]);
+    }
+  }
+  for(const [x,z] of [[-20,28],[12,9],[21,8],[36,39],[74,32],[95,30],[58,-73],[68,-38],[-34,-5],[-42,-15]]){
+    if(surfaceAt(x,z)==='road')patches.push([x,.077,z,1.17,.018,.47,.33,0x93b4b6]);
+  }
+  batch(new THREE.BoxGeometry(),stones);
+  batch(new THREE.IcosahedronGeometry(1,1),hedge);
+  batch(new THREE.IcosahedronGeometry(1,0),blossom);
+  scene.userData.verge=batch(new THREE.ConeGeometry(1,1,4),tufts);
+  scene.userData.puddles=batch(new THREE.SphereGeometry(1,18,6),patches,new THREE.MeshStandardMaterial({roughness:.14,transparent:true,opacity:.64,depthWrite:false}));
+  scene.userData.puddles.renderOrder=2;
+  scene.userData.puddles.visible=false;
+  const jets=[];
+  for(let i=0;i<8;i++)for(let j=0;j<6;j++)jets.push([86,1,14,.085,.16,.085,i,.0+0xb6ecf2]);
+  scene.userData.jets=batch(new THREE.IcosahedronGeometry(1,1),jets);
+}
+function updateTownWater(){
+  const {jets,puddles}=scene.userData;
+  puddles.visible=rain>.3;
+  if(!jets||releaseTestDriving)return;
+  jets.visible=save.quality!=='low'&&planarDistance(car.position,{x:86,z:14})<60;
+  if(!jets.visible)return;
+  for(let i=0;i<jets.count;i++){
+    const t=(simTime*.88+(i%6)/6)%1,a=Math.floor(i/6)*Math.PI/4;
+    tempDummy.position.set(86+Math.sin(a)*t*1.68,.64+(1-t)*.92+5.4*t*(1-t),14+Math.cos(a)*t*1.68);
+    tempDummy.scale.set(.075,.11,.075);tempDummy.rotation.set(0,0,0);
+    tempDummy.updateMatrix();jets.setMatrixAt(i,tempDummy.matrix);
+  }
+  jets.instanceMatrix.needsUpdate=true;
 }
 function roadDistance(x, z) {
   let min = 1000;

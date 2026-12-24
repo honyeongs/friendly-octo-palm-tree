@@ -328,6 +328,11 @@ function runChecks() {
   setModal(null);
   orders = [];
   spawnOrders();
+  check('공원 물줄기·해안 모래·풀숲 및 빗물 표현',()=>{
+    const previous=rain;rain=1;updateTownWater();
+    const ok=scene.userData.jets.count===48&&scene.userData.puddles.visible&&scene.userData.verge.count>250;
+    rain=previous;updateTownWater();return ok;
+  });
   check('노면 분류 및 비포장 추가 연료',()=>{
     const dirt=[{x:54,z:-81,y:12},{x:52,z:-82,y:12}];
     return surfaceAt(8,8)==='road'&&surfaceAt(53,-82)==='dirt'&&surfaceAt(-70,-5)==='grass'
