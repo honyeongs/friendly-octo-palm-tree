@@ -1,17 +1,19 @@
-function cargoSlots(){
-  return orders.reduce((count,o)=>count+(o.state==='cargo'?(o.slots||1):0),0);
+function cargoSlots() {
+  return orders.reduce((count, o) => count + (o.state === 'cargo' ? o.slots || 1 : 0), 0);
 }
-let lastBump=-10;
-function onParcelImpact(force){
-  if(force<2.1||simTime-lastBump<.6)return;
-  lastBump=simTime; tone('bump');
-  for(const o of orders)if(o.state==='cargo'&&o.kind==='fragile')o.damaged=true;
-  for(let i=0;i<5;i++)spawnParticle(car.position.x,car.position.y+.65,car.position.z,C.yellow,.36);
+let lastBump = -10;
+function onParcelImpact(force) {
+  if (force < 2.1 || simTime - lastBump < 0.6) return;
+  lastBump = simTime;
+  tone('bump');
+  for (const o of orders) if (o.state === 'cargo' && o.kind === 'fragile') o.damaged = true;
+  for (let i = 0; i < 5; i++)
+    spawnParticle(car.position.x, car.position.y + 0.65, car.position.z, C.yellow, 0.36);
 }
 function spawnOrders() {
-  if (save.mainDone < 15 && !orders.some((o) => o.main)) {
-    const i = save.mainDone,
-      p = storyOrders[i];
+  for (const i of pendingStory(save).reverse()) {
+    if (orders.some((o) => o.main && o.mainIndex === i)) continue;
+    const p = storyOrders[i];
     orders.unshift({
       id: nextOrderId++,
       main: true,
@@ -22,9 +24,10 @@ function spawnOrders() {
       age: 0,
     });
   }
+  refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
-  while (orders.filter((o) => !o.main && o.state === 'new').length < 5) {
+  while (orders.filter((o) => !o.main && o.kind !== 'night' && o.state === 'new').length < 5) {
     const pool = candidates.filter((p) => !orders.some((o) => o.from === p[0] && o.to === p[1]));
     if (!pool.length) break;
     const far = pool.filter(
@@ -54,6 +57,7 @@ function spawnOrders() {
       day: save.day,
     });
   }
+  orders.forEach(configureContract);
   renderOrders();
   updateMarker();
   persist();
@@ -89,12 +93,16 @@ function renderOrders() {
     '🪙</span></div><div class="item">' +
     spot(o.from).name +
     ' → ' +
-    spot(o.to).name +
+    (o.kind === 'secret' && o.state !== 'cargo'
+      ? '봉인된 주소'
+      : (o.kind === 'tour' && !o.visited ? '빵집 → ' : '') + spot(o.to).name) +
     '</div><b>' +
     escapeHTML(o.item) +
-    '</b><div class="item">' +
+    '</b><div class="item" id="condition-' +
+    o.id +
+    '"></div><div class="item">' +
     (o.state === 'new'
-      ? escapeHTML(o.note || '주민을 조심하세요 · 배달 시간 제한은 없어요')
+      ? escapeHTML(o.note || (o.slots || 1) + '칸 · ' + spot(o.from).name + '에서 수령')
       : o.state === 'accepted'
         ? '수령 구역에 정차하세요'
         : '배달 구역에 정차하세요') +
@@ -139,6 +147,7 @@ function renderOrders() {
         }
       }),
   );
+  refreshContracts();
   updateHUD();
 }
 function accept(id) {
@@ -161,12 +170,12 @@ function activeTarget() {
     orders.find((o) => o.id === selectedId && o.state !== 'new') ||
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
-  return o && spot(o.state === 'cargo' ? o.to : o.from);
+  return o && spot(o.state === 'cargo' ? deliveryStop(o) : o.from);
 }
 function updateMarker() {
   zoneMarkers.forEach((g, id) => {
     const a = orders.some((o) => o.state === 'accepted' && o.from === id),
-      b = orders.some((o) => o.state === 'cargo' && o.to === id),
+      b = orders.some((o) => o.state === 'cargo' && deliveryStop(o) === id),
       fuel = id === 'fuel' && save.chapter >= 2;
     g.visible = a || b || id === 'post' || fuel;
     g.children[1].visible = a || b || fuel || selectedId === 'garage';
@@ -199,19 +208,22 @@ function addParcel() {
 function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
-  const parking = planarDistance(car.position,spot(o.to).zone)<=1.0 ? 3 : 0;
-  save.coins += o.tip + bonus + parking;
+  const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
+  const extra = extraPay(o);
+  save.coins += o.tip + bonus + parking + extra;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
   save.deliveryLog = save.deliveryLog.slice(0, 50);
   if (o.main) {
-    if (o.mainIndex !== save.mainDone) throw Error('주요 주문 순서 불일치');
+    if (!pendingStory(save).includes(o.mainIndex)) throw Error('주요 주문 순서 불일치');
     save.completed.push(o.mainIndex);
     save.mainDone++;
+    syncFestival();
     const chapter = Math.min(5, 1 + Math.floor(save.mainDone / 3));
     if (chapter !== save.chapter) {
       save.chapter = chapter;
+      if (chapter === 5) gameTime = 0.81;
       unlockWorld();
       showLetter(chapter - 1);
     }
@@ -231,7 +243,14 @@ function complete(o) {
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
-  notify('배달 완료! +' + (o.tip + bonus + parking) + '🪙' + (parking?' · 정밀 주차 +3':'') + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
+  notify(
+    '배달 완료! +' +
+      (o.tip + bonus + parking + extra) +
+      (extra ? ' · 특별 보너스 +' + extra : '') +
+      '🪙' +
+      (parking ? ' · 정밀 주차 +3' : '') +
+      (bonus ? ' · 신속 배달 +' + bonus : ''),
+  );
   persist();
 }
 function unlockWorld() {
@@ -246,37 +265,13 @@ function unlockWorld() {
   }
   navCache.clear();
   routeTarget = '';
-  if (save.chapter >= 5 && !festival.length) {
-    for (let i = 0; i < 35; i++) {
-      const l = mesh(
-        new THREE.SphereGeometry(0.26, 10, 8),
-        new THREE.MeshStandardMaterial({
-          color: [C.yellow, C.rose, C.peach][i % 3],
-          emissive: [C.yellow, C.rose, C.peach][i % 3],
-          emissiveIntensity: 1.2,
-        }),
-        false,
-      );
-      const t = i / 34;
-      l.position.set(-2 + t * 12, 4.68 - Math.sin(t * Math.PI) * 0.6, 17);
-      scene.add(l);
-      festival.push(l);
-    }
-    gameTime = 0.81;
-  }
-  if (save.chapter < 5 && festival.length) {
-    festival.forEach((l) => {
-      scene.remove(l);
-      l.geometry.dispose();
-      l.material.dispose();
-    });
-    festival = [];
-  }
+  syncFestival();
 }
 function serviceOrder() {
   if (!nearSpot) return null;
   return (
-    orders.find((o) => o.state === 'cargo' && o.to === nearSpot.id) ||
+    orders.find((o) => o.state === 'cargo' && deliveryStop(o) === nearSpot.id) ||
+    orders.find((o) => o.state === 'accepted' && o.from === nearSpot.id && fitsParcel(o)) ||
     orders.find((o) => o.state === 'accepted' && o.from === nearSpot.id) ||
     null
   );
@@ -295,9 +290,9 @@ function updateService(dt) {
     return;
   }
   $('#prompt').classList.remove('hidden');
-  if (o.state === 'accepted' && orders.filter((x) => x.state === 'cargo').length >= save.capacity) {
+  if (o.state === 'accepted' && !fitsParcel(o)) {
     stopTimer = 0;
-    $('#prompt').textContent = '🚐 가득 찼어요 · 기존 물품을 먼저 배달해 주세요';
+    $('#prompt').textContent = '🚐 빈칸이 부족해요 · 다른 물품을 먼저 배달해 주세요';
     return;
   }
   if (serviceId !== o.id) {
@@ -318,7 +313,14 @@ function updateService(dt) {
   if (stopTimer >= STOP_SECONDS) {
     stopTimer = 0;
     serviceId = null;
-    if (o.state === 'cargo') complete(o);
+    if (o.state === 'cargo' && o.kind === 'tour' && !o.visited) {
+      o.visited = true;
+      tone('pickup');
+      renderOrders();
+      updateMarker();
+      persist();
+      notify('피크닉 빵도 실었어요 · ' + spot(o.to).name + '으로 가요');
+    } else if (o.state === 'cargo') complete(o);
     else {
       o.state = 'cargo';
       o.age = 0;
@@ -328,11 +330,13 @@ function updateService(dt) {
       renderOrders();
       updateMarker();
       persist();
-      notify(o.item + ' 수령 완료 · ' + spot(o.to).name + '으로 가요');
+      notify(o.item + ' 수령 완료 · ' + spot(deliveryStop(o)).name + '으로 가요');
     }
   }
 }
 function storyThanks(o) {
+  if (o.kind === 'festival')
+    return save.mainDone === 12 ? '모두 모였어! 이제 우리의 축제야.' : '연못이 점점 근사해지는걸!';
   return (
     {
       bridge: '마지막 석재까지 도착했어. 다리를 열자!',

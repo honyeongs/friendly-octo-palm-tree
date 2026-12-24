@@ -412,7 +412,7 @@ function buy(k) {
 
 function updateHUD() {
   $('#coins').textContent = save.coins;
-  const count = orders.filter((o) => o.state === 'cargo').length;
+  const count = cargoSlots();
   $('#cargo').textContent =
     count + ' / ' + save.capacity + (count === save.capacity ? ' 🚐 가득 참' : '');
   $('#chapter').textContent = save.chapter + '장 · ' + save.mainDone + '/15';

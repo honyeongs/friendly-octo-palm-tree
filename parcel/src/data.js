@@ -103,7 +103,7 @@ const goods = [
   '허브 화분',
   '별빛 엽서',
   '딸기잼',
-  '손뜨개 목도리',
+  '겨울 목도리 두 상자',
   '피크닉 바구니',
   '등대 렌즈',
 ];
@@ -193,13 +193,13 @@ const storyOrders = [
     to: 'park',
     item: '손수 만든 등불과 초대장',
     person: 6,
-    note: '마지막 등불을 걸고 축제를 시작해요.',
+    note: '꽃과 파이도 함께 실어 가면 묶음 보너스를 받아요.',
     event: 'festival',
   },
   {
     from: 'harbor',
     to: 'home11',
-    item: '마레의 딸이 보내온 답장',
+    item: '마레가 딸에게 보내는 답장',
     person: 3,
     note: '먼 솔방울 오두막에서 기다리는 마레의 딸에게 답장을 전해 주세요.',
   },
@@ -220,6 +220,7 @@ const storyOrders = [
   },
 ];
 const regularTemplates = [
+  ['post','meadow',10,6],
   ['bakery', 'home1', 0, 0],
   ['flower', 'home2', 1, 1],
   ['cafe', 'park', 2, 6],

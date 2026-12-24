@@ -5,6 +5,10 @@ function normaliseSave(input) {
   n.mainDone = Math.floor(number(n.mainDone, 0, 0, 15));
   n.chapter = Math.min(5, 1 + Math.floor(n.mainDone / 3));
   n.completed = Array.from({ length: n.mainDone }, (_, i) => i);
+  if ([10, 11].includes(n.mainDone) && Array.isArray(input.completed)) {
+    const partial = [...new Set(input.completed.filter((i) => [9, 10, 11].includes(i)))];
+    if (partial.length === n.mainDone - 9) n.completed = [...n.completed.slice(0, 9), ...partial];
+  }
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
   n.engine = n.engine === 1.3 ? 1.3 : 1;
@@ -31,8 +35,8 @@ function normaliseSave(input) {
   n.horn = n.horn === 'bird' ? 'bird' : 'soft';
   n.regularIndex = Math.floor(number(n.regularIndex, 0, 0, 100000));
   const unique = new Set();
-  let main = false,
-    cargo = 0;
+  const main = new Set();
+  let cargo = 0;
   n.orders = (Array.isArray(n.orders) ? n.orders : [])
     .filter(
       (o) =>
@@ -44,12 +48,11 @@ function normaliseSave(input) {
     )
     .slice(0, 20)
     .flatMap((o, i) => {
-      if (o.main && (main || o.mainIndex !== n.mainDone || n.mainDone >= 15)) return [];
-      if (o.main) main = true;
+      if (o.main && (main.has(o.mainIndex) || !pendingStory(n).includes(o.mainIndex))) return [];
+      if (o.main) main.add(o.mainIndex);
       let id = Number.isSafeInteger(o.id) && o.id > 0 ? o.id : i + 1;
       while (unique.has(id)) id++;
       unique.add(id);
-      const state = o.state === 'cargo' && ++cargo > n.capacity ? 'accepted' : o.state;
       const safe = {
         id,
         main: !!o.main,
@@ -58,11 +61,18 @@ function normaliseSave(input) {
         item: String(o.item || '배달 물품').slice(0, 100),
         person: Math.floor(number(o.person, 0, 0, people.length - 1)),
         tip: Math.floor(number(o.tip, 22, 0, 100)),
-        state,
+        state: o.state,
         age: number(o.age, 0, 0, 86400),
       };
-      if (o.main) Object.assign(safe, { mainIndex: n.mainDone }, storyOrders[n.mainDone]);
+      if (o.main) Object.assign(safe, { mainIndex: o.mainIndex }, storyOrders[o.mainIndex]);
       if (spot(safe.from).unlock > n.chapter || spot(safe.to).unlock > n.chapter) return [];
+      configureContract(safe);
+      if (safe.state === 'cargo') {
+        if (cargo + safe.slots > n.capacity) safe.state = 'accepted';
+        else cargo += safe.slots;
+        safe.visited = safe.kind === 'tour' && !!o.visited;
+        safe.damaged = safe.kind === 'fragile' && !!o.damaged;
+      }
       return [safe];
     });
   n.position =

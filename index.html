@@ -193,7 +193,7 @@ const goods = [
   '허브 화분',
   '별빛 엽서',
   '딸기잼',
-  '손뜨개 목도리',
+  '겨울 목도리 두 상자',
   '피크닉 바구니',
   '등대 렌즈',
 ];
@@ -283,13 +283,13 @@ const storyOrders = [
     to: 'park',
     item: '손수 만든 등불과 초대장',
     person: 6,
-    note: '마지막 등불을 걸고 축제를 시작해요.',
+    note: '꽃과 파이도 함께 실어 가면 묶음 보너스를 받아요.',
     event: 'festival',
   },
   {
     from: 'harbor',
     to: 'home11',
-    item: '마레의 딸이 보내온 답장',
+    item: '마레가 딸에게 보내는 답장',
     person: 3,
     note: '먼 솔방울 오두막에서 기다리는 마레의 딸에게 답장을 전해 주세요.',
   },
@@ -310,6 +310,7 @@ const storyOrders = [
   },
 ];
 const regularTemplates = [
+  ['post','meadow',10,6],
   ['bakery', 'home1', 0, 0],
   ['flower', 'home2', 1, 1],
   ['cafe', 'park', 2, 6],
@@ -553,6 +554,7 @@ function updateWorld(dt, t) {
   const oldTime = gameTime;
   gameTime = (gameTime + dt / 480) % 1;
   if (dt > 0 && gameTime < oldTime) nextDay();
+  else if(isNightShift(oldTime)!==isNightShift(gameTime))spawnOrders();
   orders.forEach((o) => {
     if (o.state === 'cargo') o.age += dt;
   });
@@ -632,6 +634,7 @@ function updateWorld(dt, t) {
     const mins = Math.floor(gameTime * 1440);
     $('#clock').textContent =
       String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    refreshContracts();
     updateNavigation();
   }
   if (ambientGain) {
@@ -3357,8 +3360,9 @@ function syncParcels() {
   }
   orders
     .filter((o) => o.state === 'cargo')
+    .flatMap(o=>Array(o.slots||1).fill(o))
     .forEach((o, i) => {
-      const p = roundedBox(0.62, 0.52, 0.75, 0.07, 0xc99b6b);
+      const p = roundedBox(0.62, 0.52, 0.75, 0.07, ({fragile:C.rose,fresh:C.mint,night:0x7184ae,express:C.yellow,festival:C.peach})[o.kind]||0xc99b6b);
       p.position.set(
         ((i % 3) - 1) * 0.69,
         3.24 + Math.floor(i / 6) * 0.57,
@@ -3556,20 +3560,326 @@ function updateTraffic(dt) {
   }
 }
 
-function cargoSlots(){
-  return orders.reduce((count,o)=>count+(o.state==='cargo'?(o.slots||1):0),0);
+const contractKinds = {
+  standard: ['일반', '시간 제한 없이 안전하게 도착하세요'],
+  fresh: ['신선', '수령 후 90초 안에 도착하면 +10', 90, 10],
+  express: ['급행', '수령 후 60초 안에 도착하면 +18', 60, 18],
+  fragile: ['취급 주의', '강한 충돌 없이 도착하면 +14'],
+  bulk: ['대형', '두 칸을 비워 두세요 · 운송료 +16'],
+  night: ['야간', '저녁 6시부터 새벽 6시 사이 도착 +20'],
+  secret: ['비밀 편지', '수령하면 편지에 숨겨진 주소가 보여요 · +10'],
+  tour: ['경유', '빵집을 들러 피크닉 빵도 실어 주세요 · +22'],
+  festival: ['축제', '세 가게에서 모아 한 번에 배달해 보세요'],
+};
+function pendingStory(n) {
+  if (n.mainDone >= 15) return [];
+  if (n.mainDone >= 9 && n.mainDone < 12)
+    return [9, 10, 11].filter((i) => !n.completed.includes(i));
+  return [n.mainDone];
 }
-let lastBump=-10;
-function onParcelImpact(force){
-  if(force<2.1||simTime-lastBump<.6)return;
-  lastBump=simTime; tone('bump');
-  for(const o of orders)if(o.state==='cargo'&&o.kind==='fragile')o.damaged=true;
-  for(let i=0;i<5;i++)spawnParticle(car.position.x,car.position.y+.65,car.position.z,C.yellow,.36);
+function contractFor(o) {
+  if (o.main)
+    return [9, 10, 11].includes(o.mainIndex)
+      ? 'festival'
+      : { 2: 'bulk', 4: 'fragile', 8: 'fragile' }[o.mainIndex] || 'standard';
+  if (o.from === 'post' && o.to === 'lighthouse') return 'night';
+  if (o.from === 'post' && o.to === 'meadow') return 'tour';
+  if (o.from === 'home9' && o.to === 'post') return 'secret';
+  return (
+    [
+      'fresh',
+      'standard',
+      'express',
+      'standard',
+      'standard',
+      'fresh',
+      'fragile',
+      'standard',
+      'fragile',
+      'bulk',
+    ][goods.indexOf(o.item)] || 'standard'
+  );
+}
+function configureContract(o) {
+  o.kind = contractFor(o);
+  o.slots = o.kind === 'bulk' ? 2 : 1;
+  return o;
+}
+function fitsParcel(o) {
+  return cargoSlots() + (o.slots || 1) <= save.capacity;
+}
+function isNightShift(t) {
+  return t >= 0.75 || t < 0.25;
+}
+function deliveryStop(o) {
+  return o.kind === 'tour' && !o.visited ? 'bakery' : o.to;
+}
+function extraPay(o) {
+  const rule = contractKinds[o.kind] || contractKinds.standard;
+  if (rule[2]) return o.age <= rule[2] ? rule[3] : 0;
+  return (
+    {
+      fragile: o.damaged ? 0 : 14,
+      bulk: 16,
+      night: isNightShift(gameTime) ? 20 : 0,
+      secret: 10,
+      tour: o.visited ? 22 : 0,
+      festival:
+        cargoSlots() >= 2 &&
+        orders.some((q) => q !== o && q.kind === 'festival' && q.state === 'cargo')
+          ? 12
+          : 0,
+    }[o.kind] || 0
+  );
+}
+function refreshContracts() {
+  for (const o of orders) {
+    const el = document.getElementById('condition-' + o.id);
+    if (!el) continue;
+    const [label, desc, limit] = contractKinds[o.kind] || contractKinds.standard;
+    let info = desc;
+    if (o.state === 'cargo') {
+      if (limit)
+        info = extraPay(o)
+          ? '보너스 남은 시간 ' + Math.ceil(limit - o.age) + '초 · +' + extraPay(o)
+          : '기본 보상으로 배달 가능';
+      if (o.damaged) info = '포장 손상 · 기본 보상으로 배달 가능';
+      if (o.kind === 'tour')
+        info = o.visited ? '빵 수령 완료 · 초원으로 출발' : '경유지 · 빵집에 정차하세요';
+      if (o.kind === 'secret') info = '봉투 안의 주소는 우체국이에요';
+    }
+    const text = label + ' · ' + info;
+    if (el.textContent !== text) el.textContent = text;
+  }
+}
+function refreshNightShift() {
+  if (!isNightShift(gameTime)) {
+    orders = orders.filter((o) => o.kind !== 'night' || o.state !== 'new');
+  } else if (save.chapter >= 3 && !orders.some((o) => o.kind === 'night')) {
+    orders.push(
+      configureContract({
+        id: nextOrderId++,
+        main: false,
+        from: 'post',
+        to: 'lighthouse',
+        item: '야간 당직자의 따뜻한 수프',
+        person: 5,
+        age: 0,
+        state: 'new',
+        tip: 38,
+      }),
+    );
+  }
+}
+
+// Each restoration is independent, including partial or out-of-order festival deliveries.
+function syncFestival() {
+  const completed = new Set(save.completed);
+  const changes = [
+    fitBeaconCable,
+    fitBeaconGallery,
+    lightBeacon,
+    plantGarlands,
+    setPieTable,
+    hangLanterns,
+  ];
+  const pieces = (scene.userData.deliveryScenery ??= new Map());
+  changes.forEach((create, i) => {
+    const step = 6 + i;
+    const existing = pieces.get(step);
+    const guestsChanged =
+      step === 11 && existing && existing.userData.serving !== completed.has(10);
+    if (completed.has(step) === !!existing && !guestsChanged) return;
+    if (existing) {
+      existing.removeFromParent();
+      const assets = new Set();
+      existing.traverse((node) => {
+        if (node.isInstancedMesh) assets.add(node);
+        if (node.geometry) assets.add(node.geometry);
+        if (node.material) assets.add(node.material);
+      });
+      assets.forEach((asset) => asset.dispose());
+      pieces.delete(step);
+      if (step === 11) festival = [];
+      if (!completed.has(step)) return;
+    }
+    const group = new THREE.Group();
+    group.name = create.name;
+    const base = spot(i < 3 ? 'lighthouse' : 'park');
+    // The pond centre is offset from its address by two metres in both axes.
+    group.position.set(base.x + (i < 3 ? 0 : 2), 0, base.z - (i < 3 ? 0 : 2));
+    create(group);
+    pieces.set(step, group);
+    scene.add(group);
+  });
+}
+
+function festivalPart(group, geometry, color, x, y, z) {
+  const part = mesh(geometry, mat(color), false);
+  part.position.set(x, y, z);
+  group.add(part);
+  return part;
+}
+
+function fitBeaconCable(group) {
+  // Follow the taper of the tower, ending at the brass terminal box.
+  const path = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(1.42, 0.35, 2.02),
+    new THREE.Vector3(1.29, 4.6, 1.77),
+    new THREE.Vector3(1.04, 8.9, 1.42),
+  ]);
+  festivalPart(group, new THREE.TubeGeometry(path, 10, 0.077, 6), 0x94643a, 0, 0, 0);
+  festivalPart(group, new THREE.BoxGeometry(0.65, 0.9, 0.39), 0xd69447, 1.38, 1.15, 2.05);
+  festivalPart(group, new THREE.SphereGeometry(0.12, 8, 6), C.mint, 1.38, 1.23, 2.25);
+}
+
+function fitBeaconGallery(group) {
+  festivalPart(group, new THREE.CylinderGeometry(2.37, 2.22, 0.19, 24), 0x486462, 0, 8.84, 0);
+  for (let i = 0; i < 12; i++) {
+    const angle = (Math.PI * i) / 6;
+    festivalPart(
+      group,
+      new THREE.CylinderGeometry(0.048, 0.048, 0.83, 6),
+      C.cream,
+      2.22 * Math.cos(angle),
+      9.28,
+      2.22 * Math.sin(angle),
+    );
+  }
+  festivalPart(group, new THREE.TorusGeometry(2.22, 0.068, 5, 36), C.cream, 0, 9.68, 0).rotation.x =
+    Math.PI / 2;
+}
+
+function lightBeacon(group) {
+  const glass = festivalPart(
+    group,
+    new THREE.CylinderGeometry(1.71, 1.77, 0.98, 24),
+    0xffdda1,
+    0,
+    9.46,
+    0,
+  );
+  glass.material.emissive.setHex(0xffbe60);
+  glass.material.emissiveIntensity = 1.15;
+}
+
+function plantGarlands(group) {
+  const n = 160;
+  const flowers = new THREE.InstancedMesh(flowerGeometry(), mat(0xffffff), n);
+  const foliage = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), mat(0x659668), n);
+  const o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const r = 6.86 + 0.22 * Math.sin(11 * a) + (i % 2) * 0.27;
+    o.position.set(Math.cos(a) * r, 0.14, Math.sin(a) * r);
+    o.rotation.y = i * 2.4;
+    o.scale.set(0.39, 0.23, 0.37);
+    o.updateMatrix();
+    foliage.setMatrixAt(i, o.matrix);
+    o.position.y = 0.34;
+    o.scale.setScalar(1.33);
+    o.updateMatrix();
+    flowers.setMatrixAt(i, o.matrix);
+    flowers.setColorAt(i, new THREE.Color([C.cream, 0xff828f, C.yellow, 0xb598d1][i % 4]));
+  }
+  group.add(foliage, flowers);
+}
+
+function setPieTable(group) {
+  // The pier, serving counter and seated guests all stay over the non-drivable pond.
+  for (let i = 0; i < 8; i++)
+    festivalPart(
+      group,
+      new THREE.BoxGeometry(3.6, 0.18, 0.56),
+      i % 2 ? 0xbc8659 : 0xce976a,
+      4.88,
+      0.18,
+      -2.03 + i * 0.58,
+    );
+  for (const z of [-0.87, 0.87])
+    festivalPart(group, new THREE.BoxGeometry(0.76, 0.8, 0.27), C.wood, 4.67, 0.67, z);
+  festivalPart(group, new THREE.BoxGeometry(1.45, 0.15, 2.66), C.cream, 4.67, 1.08, 0);
+  for (const z of [-0.88, 0, 0.88]) {
+    festivalPart(group, new THREE.BoxGeometry(1.48, 0.19, 0.31), 0xe38178, 4.67, 1.08, z);
+    festivalPart(group, new THREE.CylinderGeometry(0.38, 0.29, 0.18, 16), 0xde8f42, 4.67, 1.28, z);
+    festivalPart(group, new THREE.CylinderGeometry(0.29, 0.29, 0.05, 16), 0xa54643, 4.67, 1.38, z);
+    for (let j = -1; j <= 1; j++)
+      festivalPart(
+        group,
+        new THREE.BoxGeometry(0.07, 0.04, 0.54),
+        0xffc372,
+        4.67 + j * 0.15,
+        1.42,
+        z,
+      ).rotation.y = 0.18;
+  }
+}
+
+function hangLanterns(group) {
+  festival = [];
+  const points = [];
+  const paper = new THREE.SphereGeometry(0.29, 10, 8);
+  const shades = [0xff9b75, 0xffdc74, 0xffbdc4].map(
+    (color) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.38 }),
+  );
+  const at = (i) => {
+    const a = (i / 35) * Math.PI * 2 - Math.PI / 5;
+    return new THREE.Vector3(
+      6.38 * Math.cos(a),
+      4.35 - 0.75 * Math.sin(((i % 7) * Math.PI) / 7),
+      6.38 * Math.sin(a),
+    );
+  };
+  for (let i = 0; i < 35; i++) {
+    const p = at(i);
+    points.push(p);
+    if (i % 7 === 0)
+      festivalPart(group, new THREE.CylinderGeometry(0.081, 0.12, 4.45, 8), C.wood, p.x, 2.2, p.z);
+    const lantern = mesh(paper, shades[i % 3], false);
+    lantern.position.copy(at(i + 0.5));
+    lantern.position.y -= 0.34;
+    lantern.scale.y = 1.19;
+    festival.push(lantern);
+    group.add(lantern);
+  }
+  const wire = new THREE.CatmullRomCurve3(points, true);
+  festivalPart(group, new THREE.TubeGeometry(wire, 100, 0.029, 5, true), C.wood, 0, 0, 0);
+  group.userData.serving = save.completed.includes(10);
+  if (group.userData.serving) {
+    for (const sign of [-1, 1]) {
+      const z = sign * 0.86;
+      festivalPart(
+        group,
+        new THREE.CylinderGeometry(0.33, 0.44, 0.81, 10),
+        sign < 0 ? C.mint : C.rose,
+        3.56,
+        0.68,
+        z,
+      );
+      ellipsoid(group, [0.4, 0.4, 0.4], [3.56, 1.32, z], 0xf2c69f);
+      ellipsoid(group, [0.43, 0.25, 0.42], [3.5, 1.54, z], sign < 0 ? 0x80513f : 0xc58a51);
+      for (const side of [-1, 1])
+        ellipsoid(group, [0.035, 0.043, 0.035], [3.93, 1.32, z + side * 0.13], C.ink);
+    }
+  }
+}
+
+function cargoSlots() {
+  return orders.reduce((count, o) => count + (o.state === 'cargo' ? o.slots || 1 : 0), 0);
+}
+let lastBump = -10;
+function onParcelImpact(force) {
+  if (force < 2.1 || simTime - lastBump < 0.6) return;
+  lastBump = simTime;
+  tone('bump');
+  for (const o of orders) if (o.state === 'cargo' && o.kind === 'fragile') o.damaged = true;
+  for (let i = 0; i < 5; i++)
+    spawnParticle(car.position.x, car.position.y + 0.65, car.position.z, C.yellow, 0.36);
 }
 function spawnOrders() {
-  if (save.mainDone < 15 && !orders.some((o) => o.main)) {
-    const i = save.mainDone,
-      p = storyOrders[i];
+  for (const i of pendingStory(save).reverse()) {
+    if (orders.some((o) => o.main && o.mainIndex === i)) continue;
+    const p = storyOrders[i];
     orders.unshift({
       id: nextOrderId++,
       main: true,
@@ -3580,9 +3890,10 @@ function spawnOrders() {
       age: 0,
     });
   }
+  refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
-  while (orders.filter((o) => !o.main && o.state === 'new').length < 5) {
+  while (orders.filter((o) => !o.main && o.kind !== 'night' && o.state === 'new').length < 5) {
     const pool = candidates.filter((p) => !orders.some((o) => o.from === p[0] && o.to === p[1]));
     if (!pool.length) break;
     const far = pool.filter(
@@ -3612,6 +3923,7 @@ function spawnOrders() {
       day: save.day,
     });
   }
+  orders.forEach(configureContract);
   renderOrders();
   updateMarker();
   persist();
@@ -3647,12 +3959,16 @@ function renderOrders() {
     '🪙</span></div><div class="item">' +
     spot(o.from).name +
     ' → ' +
-    spot(o.to).name +
+    (o.kind === 'secret' && o.state !== 'cargo'
+      ? '봉인된 주소'
+      : (o.kind === 'tour' && !o.visited ? '빵집 → ' : '') + spot(o.to).name) +
     '</div><b>' +
     escapeHTML(o.item) +
-    '</b><div class="item">' +
+    '</b><div class="item" id="condition-' +
+    o.id +
+    '"></div><div class="item">' +
     (o.state === 'new'
-      ? escapeHTML(o.note || '주민을 조심하세요 · 배달 시간 제한은 없어요')
+      ? escapeHTML(o.note || (o.slots || 1) + '칸 · ' + spot(o.from).name + '에서 수령')
       : o.state === 'accepted'
         ? '수령 구역에 정차하세요'
         : '배달 구역에 정차하세요') +
@@ -3697,6 +4013,7 @@ function renderOrders() {
         }
       }),
   );
+  refreshContracts();
   updateHUD();
 }
 function accept(id) {
@@ -3719,12 +4036,12 @@ function activeTarget() {
     orders.find((o) => o.id === selectedId && o.state !== 'new') ||
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
-  return o && spot(o.state === 'cargo' ? o.to : o.from);
+  return o && spot(o.state === 'cargo' ? deliveryStop(o) : o.from);
 }
 function updateMarker() {
   zoneMarkers.forEach((g, id) => {
     const a = orders.some((o) => o.state === 'accepted' && o.from === id),
-      b = orders.some((o) => o.state === 'cargo' && o.to === id),
+      b = orders.some((o) => o.state === 'cargo' && deliveryStop(o) === id),
       fuel = id === 'fuel' && save.chapter >= 2;
     g.visible = a || b || id === 'post' || fuel;
     g.children[1].visible = a || b || fuel || selectedId === 'garage';
@@ -3757,19 +4074,22 @@ function addParcel() {
 function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
-  const parking = planarDistance(car.position,spot(o.to).zone)<=1.0 ? 3 : 0;
-  save.coins += o.tip + bonus + parking;
+  const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
+  const extra = extraPay(o);
+  save.coins += o.tip + bonus + parking + extra;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
   save.deliveryLog = save.deliveryLog.slice(0, 50);
   if (o.main) {
-    if (o.mainIndex !== save.mainDone) throw Error('주요 주문 순서 불일치');
+    if (!pendingStory(save).includes(o.mainIndex)) throw Error('주요 주문 순서 불일치');
     save.completed.push(o.mainIndex);
     save.mainDone++;
+    syncFestival();
     const chapter = Math.min(5, 1 + Math.floor(save.mainDone / 3));
     if (chapter !== save.chapter) {
       save.chapter = chapter;
+      if (chapter === 5) gameTime = 0.81;
       unlockWorld();
       showLetter(chapter - 1);
     }
@@ -3789,7 +4109,14 @@ function complete(o) {
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
-  notify('배달 완료! +' + (o.tip + bonus + parking) + '🪙' + (parking?' · 정밀 주차 +3':'') + (bonus ? ' · 신선함 보너스 +' + bonus : ''));
+  notify(
+    '배달 완료! +' +
+      (o.tip + bonus + parking + extra) +
+      (extra ? ' · 특별 보너스 +' + extra : '') +
+      '🪙' +
+      (parking ? ' · 정밀 주차 +3' : '') +
+      (bonus ? ' · 신속 배달 +' + bonus : ''),
+  );
   persist();
 }
 function unlockWorld() {
@@ -3804,37 +4131,13 @@ function unlockWorld() {
   }
   navCache.clear();
   routeTarget = '';
-  if (save.chapter >= 5 && !festival.length) {
-    for (let i = 0; i < 35; i++) {
-      const l = mesh(
-        new THREE.SphereGeometry(0.26, 10, 8),
-        new THREE.MeshStandardMaterial({
-          color: [C.yellow, C.rose, C.peach][i % 3],
-          emissive: [C.yellow, C.rose, C.peach][i % 3],
-          emissiveIntensity: 1.2,
-        }),
-        false,
-      );
-      const t = i / 34;
-      l.position.set(-2 + t * 12, 4.68 - Math.sin(t * Math.PI) * 0.6, 17);
-      scene.add(l);
-      festival.push(l);
-    }
-    gameTime = 0.81;
-  }
-  if (save.chapter < 5 && festival.length) {
-    festival.forEach((l) => {
-      scene.remove(l);
-      l.geometry.dispose();
-      l.material.dispose();
-    });
-    festival = [];
-  }
+  syncFestival();
 }
 function serviceOrder() {
   if (!nearSpot) return null;
   return (
-    orders.find((o) => o.state === 'cargo' && o.to === nearSpot.id) ||
+    orders.find((o) => o.state === 'cargo' && deliveryStop(o) === nearSpot.id) ||
+    orders.find((o) => o.state === 'accepted' && o.from === nearSpot.id && fitsParcel(o)) ||
     orders.find((o) => o.state === 'accepted' && o.from === nearSpot.id) ||
     null
   );
@@ -3853,9 +4156,9 @@ function updateService(dt) {
     return;
   }
   $('#prompt').classList.remove('hidden');
-  if (o.state === 'accepted' && orders.filter((x) => x.state === 'cargo').length >= save.capacity) {
+  if (o.state === 'accepted' && !fitsParcel(o)) {
     stopTimer = 0;
-    $('#prompt').textContent = '🚐 가득 찼어요 · 기존 물품을 먼저 배달해 주세요';
+    $('#prompt').textContent = '🚐 빈칸이 부족해요 · 다른 물품을 먼저 배달해 주세요';
     return;
   }
   if (serviceId !== o.id) {
@@ -3876,7 +4179,14 @@ function updateService(dt) {
   if (stopTimer >= STOP_SECONDS) {
     stopTimer = 0;
     serviceId = null;
-    if (o.state === 'cargo') complete(o);
+    if (o.state === 'cargo' && o.kind === 'tour' && !o.visited) {
+      o.visited = true;
+      tone('pickup');
+      renderOrders();
+      updateMarker();
+      persist();
+      notify('피크닉 빵도 실었어요 · ' + spot(o.to).name + '으로 가요');
+    } else if (o.state === 'cargo') complete(o);
     else {
       o.state = 'cargo';
       o.age = 0;
@@ -3886,11 +4196,13 @@ function updateService(dt) {
       renderOrders();
       updateMarker();
       persist();
-      notify(o.item + ' 수령 완료 · ' + spot(o.to).name + '으로 가요');
+      notify(o.item + ' 수령 완료 · ' + spot(deliveryStop(o)).name + '으로 가요');
     }
   }
 }
 function storyThanks(o) {
+  if (o.kind === 'festival')
+    return save.mainDone === 12 ? '모두 모였어! 이제 우리의 축제야.' : '연못이 점점 근사해지는걸!';
   return (
     {
       bridge: '마지막 석재까지 도착했어. 다리를 열자!',
@@ -4082,6 +4394,10 @@ function normaliseSave(input) {
   n.mainDone = Math.floor(number(n.mainDone, 0, 0, 15));
   n.chapter = Math.min(5, 1 + Math.floor(n.mainDone / 3));
   n.completed = Array.from({ length: n.mainDone }, (_, i) => i);
+  if ([10, 11].includes(n.mainDone) && Array.isArray(input.completed)) {
+    const partial = [...new Set(input.completed.filter((i) => [9, 10, 11].includes(i)))];
+    if (partial.length === n.mainDone - 9) n.completed = [...n.completed.slice(0, 9), ...partial];
+  }
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
   n.engine = n.engine === 1.3 ? 1.3 : 1;
@@ -4108,8 +4424,8 @@ function normaliseSave(input) {
   n.horn = n.horn === 'bird' ? 'bird' : 'soft';
   n.regularIndex = Math.floor(number(n.regularIndex, 0, 0, 100000));
   const unique = new Set();
-  let main = false,
-    cargo = 0;
+  const main = new Set();
+  let cargo = 0;
   n.orders = (Array.isArray(n.orders) ? n.orders : [])
     .filter(
       (o) =>
@@ -4121,12 +4437,11 @@ function normaliseSave(input) {
     )
     .slice(0, 20)
     .flatMap((o, i) => {
-      if (o.main && (main || o.mainIndex !== n.mainDone || n.mainDone >= 15)) return [];
-      if (o.main) main = true;
+      if (o.main && (main.has(o.mainIndex) || !pendingStory(n).includes(o.mainIndex))) return [];
+      if (o.main) main.add(o.mainIndex);
       let id = Number.isSafeInteger(o.id) && o.id > 0 ? o.id : i + 1;
       while (unique.has(id)) id++;
       unique.add(id);
-      const state = o.state === 'cargo' && ++cargo > n.capacity ? 'accepted' : o.state;
       const safe = {
         id,
         main: !!o.main,
@@ -4135,11 +4450,18 @@ function normaliseSave(input) {
         item: String(o.item || '배달 물품').slice(0, 100),
         person: Math.floor(number(o.person, 0, 0, people.length - 1)),
         tip: Math.floor(number(o.tip, 22, 0, 100)),
-        state,
+        state: o.state,
         age: number(o.age, 0, 0, 86400),
       };
-      if (o.main) Object.assign(safe, { mainIndex: n.mainDone }, storyOrders[n.mainDone]);
+      if (o.main) Object.assign(safe, { mainIndex: o.mainIndex }, storyOrders[o.mainIndex]);
       if (spot(safe.from).unlock > n.chapter || spot(safe.to).unlock > n.chapter) return [];
+      configureContract(safe);
+      if (safe.state === 'cargo') {
+        if (cargo + safe.slots > n.capacity) safe.state = 'accepted';
+        else cargo += safe.slots;
+        safe.visited = safe.kind === 'tour' && !!o.visited;
+        safe.damaged = safe.kind === 'fragile' && !!o.damaged;
+      }
       return [safe];
     });
   n.position =
@@ -4717,7 +5039,7 @@ function buy(k) {
 
 function updateHUD() {
   $('#coins').textContent = save.coins;
-  const count = orders.filter((o) => o.state === 'cargo').length;
+  const count = cargoSlots();
   $('#cargo').textContent =
     count + ' / ' + save.capacity + (count === save.capacity ? ' 🚐 가득 참' : '');
   $('#chapter').textContent = save.chapter + '장 · ' + save.mainDone + '/15';
@@ -5696,10 +6018,12 @@ function runChecks() {
     orders = [];
     spawnOrders();
     for (let i = 0; i < 8; i++) {
-      const o = orders.find((v) => !v.main && v.state === 'new');
+      const o = orders.find((v) => !v.main && v.state === 'new' && v.slots===1 && v.kind!=='tour' && !orders.some(held=>held.state==='cargo'&&deliveryStop(held)===v.from));
+      if(!o)throw Error('수령 전용 장소 부족 '+i);
       accept(o.id);
       at(o.from);
       waitService();
+      if(cargoSlots()!==i+1)throw Error('적재 '+i+' '+cargoSlots());
     }
     const ok = normaliseSave(savePayload()).orders.filter((o) => o.state === 'cargo').length === 8;
     const active = orders.find((o) => o.state === 'cargo');
@@ -5732,6 +6056,31 @@ function runChecks() {
       save.paint === 'peach' &&
       orders.some((o) => o.state === 'cargo')
     );
+  });
+  fresh();
+  check('급행·신선·파손·대형 운송료와 두 칸 적재',()=>{
+    const q=(kind,age=0,damaged=false)=>extraPay({kind,age,damaged});
+    const big=configureContract({item:goods[9],state:'cargo'});
+    orders=[big];
+    return cargoSlots()===2&&!fitsParcel(big)&&q('bulk')===16&&q('fresh',90)===10&&q('fresh',91)===0&&q('express',60)===18&&q('fragile',1,true)===0&&q('fragile')===14;
+  });
+  fresh();
+  check('축제 순서 선택·저장 복구·낮과 밤 주문 교체',()=>{
+    save=normaliseSave({...save,mainDone:9});orders=[];gameTime=.78;spawnOrders();
+    const o=orders.find(x=>x.mainIndex===11);
+    accept(o.id);at(o.from);waitService();at(o.to);waitService();
+    const restored=normaliseSave(savePayload());
+    const ok=festival.length===35&&pendingStory(restored).join(',')==='9,10'&&orders.some(x=>x.kind==='night');
+    gameTime=.3;spawnOrders();return ok&&!orders.some(x=>x.kind==='night');
+  });
+  fresh();
+  check('경유지 수령·저장·최종 배달',()=>{
+    const o=configureContract({id:nextOrderId++,from:'post',to:'meadow',item:goods[10],state:'cargo',age:0,tip:28,person:6});
+    orders=[o];selectedId=o.id;
+    if(activeTarget().id!=='bakery')return false;
+    at('bakery');waitService();
+    if(!normaliseSave(savePayload()).orders[0]?.visited||activeTarget().id!=='meadow')return false;
+    at('meadow');waitService();return !orders.includes(o)&&save.regularDone===1;
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

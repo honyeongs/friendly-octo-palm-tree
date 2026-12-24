@@ -207,6 +207,7 @@ function updateWorld(dt, t) {
   const oldTime = gameTime;
   gameTime = (gameTime + dt / 480) % 1;
   if (dt > 0 && gameTime < oldTime) nextDay();
+  else if(isNightShift(oldTime)!==isNightShift(gameTime))spawnOrders();
   orders.forEach((o) => {
     if (o.state === 'cargo') o.age += dt;
   });
@@ -286,6 +287,7 @@ function updateWorld(dt, t) {
     const mins = Math.floor(gameTime * 1440);
     $('#clock').textContent =
       String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    refreshContracts();
     updateNavigation();
   }
   if (ambientGain) {

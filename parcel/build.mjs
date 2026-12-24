@@ -24,6 +24,8 @@ const parts = [
   'graphics',
   'vehicle',
   'traffic',
+  'contracts',
+  'festival',
   'orders',
   'fuel',
   'save',

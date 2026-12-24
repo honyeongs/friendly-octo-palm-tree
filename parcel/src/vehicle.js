@@ -464,8 +464,9 @@ function syncParcels() {
   }
   orders
     .filter((o) => o.state === 'cargo')
+    .flatMap(o=>Array(o.slots||1).fill(o))
     .forEach((o, i) => {
-      const p = roundedBox(0.62, 0.52, 0.75, 0.07, 0xc99b6b);
+      const p = roundedBox(0.62, 0.52, 0.75, 0.07, ({fragile:C.rose,fresh:C.mint,night:0x7184ae,express:C.yellow,festival:C.peach})[o.kind]||0xc99b6b);
       p.position.set(
         ((i % 3) - 1) * 0.69,
         3.24 + Math.floor(i / 6) * 0.57,

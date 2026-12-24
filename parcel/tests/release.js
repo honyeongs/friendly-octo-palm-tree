@@ -257,10 +257,12 @@ function runChecks() {
     orders = [];
     spawnOrders();
     for (let i = 0; i < 8; i++) {
-      const o = orders.find((v) => !v.main && v.state === 'new');
+      const o = orders.find((v) => !v.main && v.state === 'new' && v.slots===1 && v.kind!=='tour' && !orders.some(held=>held.state==='cargo'&&deliveryStop(held)===v.from));
+      if(!o)throw Error('수령 전용 장소 부족 '+i);
       accept(o.id);
       at(o.from);
       waitService();
+      if(cargoSlots()!==i+1)throw Error('적재 '+i+' '+cargoSlots());
     }
     const ok = normaliseSave(savePayload()).orders.filter((o) => o.state === 'cargo').length === 8;
     const active = orders.find((o) => o.state === 'cargo');
@@ -293,6 +295,31 @@ function runChecks() {
       save.paint === 'peach' &&
       orders.some((o) => o.state === 'cargo')
     );
+  });
+  fresh();
+  check('급행·신선·파손·대형 운송료와 두 칸 적재',()=>{
+    const q=(kind,age=0,damaged=false)=>extraPay({kind,age,damaged});
+    const big=configureContract({item:goods[9],state:'cargo'});
+    orders=[big];
+    return cargoSlots()===2&&!fitsParcel(big)&&q('bulk')===16&&q('fresh',90)===10&&q('fresh',91)===0&&q('express',60)===18&&q('fragile',1,true)===0&&q('fragile')===14;
+  });
+  fresh();
+  check('축제 순서 선택·저장 복구·낮과 밤 주문 교체',()=>{
+    save=normaliseSave({...save,mainDone:9});orders=[];gameTime=.78;spawnOrders();
+    const o=orders.find(x=>x.mainIndex===11);
+    accept(o.id);at(o.from);waitService();at(o.to);waitService();
+    const restored=normaliseSave(savePayload());
+    const ok=festival.length===35&&pendingStory(restored).join(',')==='9,10'&&orders.some(x=>x.kind==='night');
+    gameTime=.3;spawnOrders();return ok&&!orders.some(x=>x.kind==='night');
+  });
+  fresh();
+  check('경유지 수령·저장·최종 배달',()=>{
+    const o=configureContract({id:nextOrderId++,from:'post',to:'meadow',item:goods[10],state:'cargo',age:0,tip:28,person:6});
+    orders=[o];selectedId=o.id;
+    if(activeTarget().id!=='bakery')return false;
+    at('bakery');waitService();
+    if(!normaliseSave(savePayload()).orders[0]?.visited||activeTarget().id!=='meadow')return false;
+    at('meadow');waitService();return !orders.includes(o)&&save.regularDone===1;
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
