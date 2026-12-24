@@ -24,11 +24,12 @@ function fuelEstimate(target) {
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
   const pickup = delivery?.state === 'accepted' && selectedId !== 'garage' && selectedId !== 'fuel';
-  const last = pickup ? spot(delivery.to) : target;
+  const touring=delivery?.kind==='tour'&&!delivery.visited&&!['garage','fuel'].includes(selectedId);
+  const last = pickup||touring ? spot(delivery.to) : target;
   const viaStation = save.chapter >= 2 && last.id !== 'fuel';
   const cost =
     forecastFuel(routePoints) +
-    (pickup ? fuelBetween(target, last) : 0) +
+    (touring ? fuelBetween(target,spot('bakery')) + fuelBetween(spot('bakery'),last) : pickup ? fuelBetween(target, last) : 0) +
     (viaStation ? fuelBetween(last, spot('fuel')) : 0);
   if (!Number.isFinite(cost)) return '';
   const reserve = save.fuel - cost;
@@ -164,7 +165,7 @@ function refuel(litres) {
   updateHUD();
   renderFuelStation();
   persist();
-  tone('coin');
+  tone('fuel');
   notify(q.amount.toFixed(1) + ' L 충전 · ' + q.cost + ' 동전 결제');
   return true;
 }

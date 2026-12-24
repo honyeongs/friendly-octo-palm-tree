@@ -161,6 +161,7 @@ function accept(id) {
   o.state = 'accepted';
   o.age = 0;
   selectedId = id;
+  if(innerWidth<=760&&!$('.phone').classList.contains('compact'))$('#phoneToggle').click();
   tone('accept');
   spawnOrders();
   notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
@@ -239,7 +240,7 @@ function complete(o) {
     .forEach((r) => (r.userData.waveUntil = simTime + 3));
   syncParcels();
   confetti();
-  tone('coin');
+  tone(o.main && save.mainDone%3===0?'unlock':'coin');
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();

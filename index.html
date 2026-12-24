@@ -34,12 +34,340 @@ button:focus-visible,summary:focus-visible{outline:3px solid #4b8270;outline-off
 #fuelPill{min-width:108px}#fuelPill.low{background:#fff0ca;color:#986623}#fuelPill.critical{background:#ffe0dc;color:#a13e36}#fuelMeter{display:block;width:100%;height:4px;margin-top:4px;accent-color:#70a98c}.topbar{top:14px}.stationInfo{padding:16px;border-radius:18px;background:#fffdf5;line-height:1.7}.fuelChoices{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}#fuelNavBtn{background:#f2d36e}.gradeTag{display:block;font-size:11px;color:#8a643a}.mapLegend{font-size:12px;line-height:1.5;margin:8px 0}.topbar{max-width:calc(100vw - 36px);flex-wrap:wrap;justify-content:center}#fuelPrompt{font-size:12px}.logLine{font-size:12px;border-bottom:1px solid #e4dfd0;padding:6px 0}#deliveryLog{max-height:180px;overflow:auto}.warningNote{color:#945344;font-weight:600}@media(min-width:1101px){.topbar{max-width:430px}}@media(max-width:760px){.topbar{max-width:calc(100vw - 24px);justify-content:flex-start}#nav{top:100px!important}.phone{top:202px}#fuelPill{min-width:98px}.fuelChoices button{font-size:14px}.map{inset:3%;padding:14px}.mapGrid{height:78%}}
 @media(max-width:760px){.phone{max-height:calc(100vh - 430px)}.notice{bottom:230px}#quickActions{gap:5px}#quickActions button{font-size:11px;padding:9px 8px}#saveStatus{bottom:230px;pointer-events:none}}
 #touchInteract{grid-column:1 / -1;height:38px!important;font-size:12px!important}
+/* Bodeul Island post office • paper, sea glass and a vermilion cancellation mark */
+:root {
+  --ink: #254949;
+  --paper: #fffbef;
+  --tide: #17625e;
+  --stamp: #ac492f;
+  --panel: rgb(255 251 239 / 96%);
+  --post: repeating-linear-gradient(115deg,#c76447 0 12px,#fff7df 12px 20px,#428480 20px 32px,#fff7df 32px 40px);
+  --lift: 0 2px 0 #69523230,0 7px 19px #18363225;
+  --edge: 16px;
+}
+#speedValue{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#183f3fe8;color:#fffbef;border:1px solid #ffffff78;border-radius:19px;min-width:96px;padding:6px 12px;text-align:center;font:700 14px/1.4 system-ui;pointer-events:none}
+.order [id^="condition-"]{color:#145650;background:#def0e4;padding:4px 7px;border-radius:8px;font-weight:600;margin-top:4px}
+@media(max-width:760px),(max-height:490px){#speedValue{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important}}
+html,body {
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.glass {
+  border:1px solid #fffdf6;
+  box-shadow:var(--lift);
+  backdrop-filter:blur(6px);
+}
+button {
+  border-radius:12px;
+  color:var(--ink);
+  background:var(--paper);
+  box-shadow:0 2px 0 #b9b198,0 3px 8px #59472b15;
+  font-weight:700;
+  touch-action:manipulation;
+}
+button:enabled:hover {filter:brightness(1.06);transform:translateY(-1px)}
+button:enabled:active {transform:translateY(1px);box-shadow:inset 0 2px 4px #152f311e}
+button:disabled {transform:none}
+.primary,.order button {
+  background:var(--tide);
+  color:#fffef4;
+  box-shadow:0 3px 0 #104440,0 4px 8px #12413b20;
+}
+.danger {background:var(--stamp)}
+:is(button,summary,input,select):focus-visible {outline:3px solid #e78c32;outline-offset:2px}
+.loader {color:var(--ink);font-weight:700}
+.loader i {background:linear-gradient(90deg,#e1a267 40%,#ffe1ae 40% 60%,#e1a267 60%);border-radius:5px;box-shadow:inset 0 -5px #af7047}
+
+/* The title illustration is drawn here so the postcard works offline. */
+#title {background:linear-gradient(#13555b1a,#294e4a5c)}
+#titleCard,.modalCard {
+  background:var(--post) top / 100% 6px no-repeat,var(--paper);
+  box-shadow:0 4px 0 #e3d5b9,0 16px 54px #1937324a;
+  border-radius:22px;
+  max-height:92vh;
+  max-height:92dvh;
+  overflow:auto;
+  scrollbar-width:thin;
+  padding:clamp(19px,4vmin,34px);
+}
+#titleCard {
+  width:min(510px,93vw);
+  animation:none;
+  padding-top:20px;
+}
+#logo {
+  font:italic 700 clamp(39px,9vw,70px)/1.04 Georgia,"Times New Roman",serif;
+  color:#184d4d;
+  text-shadow:0 3px #e2ca9a;
+  letter-spacing:-.055em;
+}
+#logo::before {
+  content:"";
+  display:block;
+  height:clamp(50px,11vh,97px);
+  margin:0 auto 2px;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 98'%3E%3Ccircle cx='140' cy='53' r='44' fill='%23faCE75'/%3E%3Cpath fill='%23fffbef' d='M86 41h47l-5-4h-14a10 10 0 0 0-19-2zM168 57h43l-10-6h-11q-6-11-15 1z'/%3E%3Cpath d='M75 78q28-21 53-14q22-4 40 3l25 11' fill='%23558a76'/%3E%3Cg stroke='%2328504d' stroke-width='2.7' stroke-linejoin='round'%3E%3Cpath d='M131 76l6-44h16l6 44z' fill='%23fff8df'/%3E%3Cpath d='M136 41h18l2 13h-22' fill='%23cf6346' stroke='none'/%3E%3Cpath d='M133 32h24m-20 0V19h16v13m-20-13 12-9 12 9z' fill='%23d66747'/%3E%3Cpath d='M145 61v14m0-64V5M57 45q8-1 12 6 3-9 11-10m111-16q6-1 9 4 2-6 8-7m4 14q5-1 8 3 1-5 7-6' fill='none' stroke-linecap='round'/%3E%3C/g%3E%3Cpath fill='%23fffbef' d='M64 77h141v21H64z'/%3E%3Cpath d='M45 78h168m7 0h13M71 85h56m9 0h47m9 0h15m-100 7h55' fill='none' stroke='%23428480' stroke-linecap='round' stroke-width='4'/%3E%3C/svg%3E");
+}
+.parcel {
+  font:800 11px/1.35 system-ui,sans-serif;
+  letter-spacing:.24em;
+  text-shadow:none;
+  color:var(--stamp);
+  margin:9px 0 0;
+}
+#titleCard p {font-size:14px;line-height:1.65;text-wrap:balance}
+.settings {
+  margin:16px 0;
+  padding:14px 0;
+  border-block:1px dashed #c9bea8;
+  gap:10px 20px;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.settings label {background:none;padding:0;font-size:12px;font-weight:700}
+.settings input,.settings select,#resetSave {
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:5px 0 0;
+  height:32px;
+  background:#f3eedf;
+  color:var(--ink);
+  border-radius:9px;
+  accent-color:var(--tide);
+  padding:0 9px;
+}
+#resetSave {background:#faebdd;color:#903d2b;box-shadow:none}
+.titleNote {color:#526461}
+#start {padding:13px 39px;letter-spacing:.015em}
+#start::after {content:" →";padding-left:8px;color:#ffdb86}
+.modal {background:#173b3c85}
+.modalCard h2 {font-size:clamp(19px,4vw,24px)}
+.modalCard p,.letterText {font-size:15px;line-height:1.7}
+.letterText,.stationInfo,.shopItem {background:#f5efde;border-radius:13px}
+.modalCard details {margin-top:18px}
+summary {cursor:pointer}
+
+/* A single instrument strip. The values remain ordinary readable DOM text. */
+.topbar {
+  top:var(--edge);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:calc(100% - 2 * var(--edge));
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:0;
+  padding:5px 6px;
+  border-radius:16px;
+}
+.pill {
+  font-size:0;
+  padding:4px 10px;
+  background:none;
+  border-radius:0;
+  line-height:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:5px;
+}
+.pill b {font-size:13px;line-height:19px}
+.pill+.pill {border-left:1px solid #d8d6c7}
+.pill::before {content:"";width:16px;height:16px;background:var(--symbol) center / contain no-repeat}
+.pill:nth-child(1) {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23ffda69' stroke='%23b67223' stroke-width='1.5'/%3E%3Cpath fill='%23b67223' d='M8 3l3.5 5L8 13 4.5 8z'/%3E%3C/svg%3E")}
+.pill:nth-child(2) {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23ce8350' stroke='%23855033' stroke-linejoin='round' d='M1 3h14v11H1z'/%3E%3Cpath fill='%23ffe6ad' d='M6 3h4v6L8 8 6 9z'/%3E%3C/svg%3E")}
+.pill:nth-child(3) {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' stroke='%23225958' stroke-width='1.8' fill='none'%3E%3Ccircle cx='8' cy='8' r='7'/%3E%3Cpath d='M8 3v5l3 2'/%3E%3C/svg%3E")}
+.pill:nth-child(4) {--symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%234c838b' d='M2 1h12v14H2z'/%3E%3Cpath fill='%23ffedbe' d='M8 1h4v8L10 7 8 9zM4 12h8v1H4z'/%3E%3C/svg%3E")}
+#fuelPill {
+  --symbol:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23a84c34' fill-rule='evenodd' d='M2 1h8v13h1v1H1v-1h1zM4 3v4h4V3z'/%3E%3Cpath d='M9 9q3 0 3 2t2 1V6l-3-3' stroke='%23a84c34' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+  min-width:0;
+  position:relative;
+  padding-bottom:8px;
+}
+#fuelMeter {position:absolute;bottom:2px;right:8%;width:84%;height:5px;margin:0}
+#fuelMeter::-webkit-meter-bar {border:none;background:#dedccb;height:4px}
+#fuelMeter::-webkit-meter-optimum-value {background:#388468}
+.low #fuelMeter::-webkit-meter-optimum-value {background:#c78727}
+.critical #fuelMeter::-webkit-meter-optimum-value {background:#b73e30}
+
+/* Route slip and dispatch pad */
+#nav {
+  top:var(--edge)!important;left:var(--edge)!important;
+  max-width:248px!important;
+  padding:12px 15px!important;
+  font-size:13px;line-height:1.55;font-weight:600;
+  border-left:5px solid var(--tide);
+}
+#nav b {font-size:15px;color:#154f4b}
+#nav span:first-of-type {background:var(--tide);color:white;border-radius:50%;text-align:center;width:23px;line-height:23px;font-weight:800;margin:4px 4px 4px 0}
+#nav small {font-size:12px;font-weight:500}
+.gradeTag {color:#77512d;margin-top:4px}
+.warningNote {color:#9f3929}
+.phone,.phone.compact {
+  top:var(--edge);right:var(--edge);bottom:auto;
+  width:292px;
+  max-height:calc(100% - 92px);
+  padding:0;
+  border-radius:18px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  transition:opacity .2s;
+}
+.phone.compact {width:230px}
+.phoneHead,.phone.compact .phoneHead {
+  background:var(--tide);
+  color:var(--paper);
+  gap:6px;
+  padding:9px 11px;
+  margin:0;
+  flex:none;
+}
+.phoneHead h2,.phone.compact .phoneHead h2 {font-size:14px;flex:1}
+.phoneHead button,.phone.compact .phoneHead button,#phoneToggle {
+  font-size:12px;padding:7px 9px;
+  box-shadow:none;
+  background:#ffffff22;
+  color:#fffdf4;
+  border-radius:9px;
+}
+#garageBtn {color:#214e49;background:#ffdc8d}
+#orders {overflow:auto;overscroll-behavior:contain;padding:10px 12px 12px;scrollbar-width:thin;scrollbar-color:#aea990 transparent}
+.focusLabel {letter-spacing:.025em;margin:0 3px 9px;color:#49625a;font-weight:600}
+.order,.orderQueue .order {
+  padding:12px;
+  border-radius:11px;
+  background:#fffef9;
+  border:1px solid #ddd8c6;
+  box-shadow:0 2px 0 #6154310a;
+}
+.order.active {border-color:#9cc7ad;background:#f2fbef}
+.order.cargo {border-color:#e3c27f;background:#fff5dc}
+.route {color:var(--stamp);padding-bottom:8px;margin-bottom:7px;border-bottom:1px dashed #d7cdb3}
+.tip {color:#80571c;background:#fff0c9;padding:1px 6px;border-radius:5px}
+.item {color:#465f5e}
+.order b {font-size:15px;line-height:1.45}
+.order button {width:100%;margin:4px 0 3px;padding:8px;font-size:13px;border-radius:9px}
+.orderQueue {margin-top:10px}
+.orderQueue summary {color:var(--tide);padding:9px 4px 3px}
+.help {opacity:1;padding:11px 14px;color:#314f4d}
+#quickActions {right:var(--edge);bottom:var(--edge)}
+#quickActions button {box-shadow:var(--lift)}
+#fuelNavBtn {background:#ffda83;color:#66421f}
+.notice,.prompt,.bubble {font-size:14px;text-align:center;line-height:1.55;border-radius:15px;padding:10px 16px}
+.notice {background:#1d4c4bf5;color:var(--paper);border-color:#ffffff55;bottom:64px;max-width:min(520px,calc(100vw - 610px))}
+.prompt {top:15%;max-width:calc(100vw - 630px)}
+.map {display:flex;flex-direction:column;z-index:4;background:var(--paper)}
+.map h2 {font-size:20px;padding-right:100px}
+.mapGrid {min-height:0;flex:1;margin-top:4px;border:3px solid #dfebdd;border-radius:15px}
+.mapClose {top:15px;right:16px;padding:8px 13px}
+
+@media (max-width:1119px) {
+  :root {--edge:12px}
+  .topbar {left:var(--edge);transform:none}
+  #nav {top:67px!important}
+  .phone {width:270px}
+  .pill {padding-inline:8px}
+  .help {bottom:12px;left:12px}
+  .notice {max-width:44vw;bottom:126px}
+  .prompt {top:26%;max-width:calc(100vw - 565px)}
+}
+@media (max-width:824px) {
+  .topbar {left:50%;transform:translateX(-50%)}
+  .phone,.phone.compact {top:66px;width:235px;max-height:calc(100% - 133px)}
+  .phone.compact {width:212px}
+  .phoneHead h2,.phone.compact .phoneHead h2 {font-size:12px}
+  #nav {max-width:215px!important}
+  .prompt {max-width:32vw}
+  .help {display:none}
+}
+@media (pointer:coarse),(max-width:760px) {
+  :root {--edge:9px}
+  #touchDrive {left:var(--edge);bottom:12px}
+  #quickActions {display:grid;grid-template-columns:repeat(2,auto);gap:7px;bottom:12px}
+  #quickActions button {font-size:12px;min-height:38px;padding:7px 9px}
+  .notice {bottom:106px;max-width:calc(100vw - 390px)}
+  .phone,.phone.compact {max-height:calc(100% - 180px)}
+  .phoneHead button,.phone.compact .phoneHead button,#phoneToggle {min-height:34px}
+  .order button {min-height:38px}
+  #saveStatus {bottom:171px}
+}
+@media (max-width:760px) {
+  .pill {padding-inline:6px;gap:3px}
+  .pill b {font-size:12px}
+  .phone,.phone.compact {top:62px}
+  #nav {top:62px!important;font-size:12px;padding:8px 10px!important}
+  #nav b {font-size:13px}
+  #nav small {display:none}
+  .prompt {max-width:47vw;top:42%}
+  .notice {bottom:172px;max-width:78vw;width:max-content}
+}
+@media (max-width:560px) {
+  :root {--edge:7px}
+  .topbar {width:calc(100% - 14px);justify-content:space-around;padding-inline:2px}
+  .pill {padding-inline:4px;gap:2px}
+  .pill b {font-size:11px;letter-spacing:-.03em}
+  .pill::before {width:13px;height:13px}
+  .phone,.phone.compact {top:59px;width:min(286px,93vw);max-height:calc(100% - 235px);z-index:2}
+  .phone.compact {width:auto;max-width:45vw}
+  .phone.compact .phoneHead {padding:5px;gap:4px}
+  .phone.compact h2 {display:none}
+  #nav {top:59px!important;max-width:calc(100% - 138px)!important}
+  .phone:not(.compact)~#nav {visibility:hidden}
+  .prompt {max-width:92vw;top:34%;width:max-content}
+  .notice {max-width:94vw}
+  .notice,.prompt {font-size:12px;padding:8px 11px}
+  #touchDrive {grid-template-columns:repeat(3,min(13vw,52px));gap:5px}
+  #quickActions {gap:5px}
+  #quickActions button {font-size:11px;padding:7px}
+  .settings {gap:9px 13px}
+}
+@media (max-width:410px) {
+  .pill:nth-child(4)::before {display:none}
+  .pill {padding-inline:2px}
+}
+@media (max-width:355px) {
+  .pill:nth-child(2)::before,.pill:nth-child(3)::before {display:none}
+  .pill b {font-size:10px}
+  #quickActions button {padding:5px}
+}
+@media (max-height:540px) {
+  #titleCard {padding:14px 20px 20px}
+  #logo {font-size:38px}
+  #logo::before {display:none}
+  .settings {margin:9px 0;padding:8px 0;gap:6px 14px}
+  #titleCard p {margin:8px 0;font-size:12px}
+  .modalCard {padding:18px}
+  .help {display:none}
+  #nav small {display:none}
+  .map {inset:2%;padding:12px}
+  .mapClose {top:8px}
+  .mapLegend {font-size:11px;margin:5px 0}
+  .notice,.prompt {font-size:12px;padding:6px 10px}
+}
+@media (max-height:540px) and (min-width:561px) {
+  #touchDrive {grid-template-columns:repeat(3,45px);gap:4px}
+  #touchDrive button {height:39px}
+  #touchInteract {height:33px!important}
+  #nav {font-size:11px;line-height:1.3;max-width:196px!important;padding:6px 9px!important}
+  #nav b {font-size:12px}
+  .phone,.phone.compact {width:211px;max-height:calc(100% - 166px)}
+  .phoneHead,.phone.compact .phoneHead {padding:5px 7px}
+  .notice {bottom:12px;width:max-content;max-width:calc(100vw - 360px)}
+  .prompt {top:62px;max-width:calc(100vw - 454px)}
+  #orders {padding:7px}
+  .order {padding:8px}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important}
+}
+
 </style>
 </head>
 <body>
 <div id="saveStatus" hidden role="status"></div><div id="loading"><div class="loader"><i></i>섬으로 가는 배를 기다리는 중…</div></div>
 <div id="title" class="screen"><div id="titleCard" class="glass"><h1 id="logo">Little Parcel<span class="parcel">COZY ISLAND DELIVERY</span></h1><p>할머니의 낡은 배달 가게와, 다시 이어지는 작은 마음들.</p><div class="settings"><label>전체 음량 <input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>그래픽 품질 <select id="quality"><option value="high">높음</option><option value="medium">보통</option><option value="low">낮음</option></select></label><label>카메라 감도 <input id="camSense" type="range" min=".5" max="1.5" step=".1" value="1"></label><label>저장 데이터 <button id="resetSave">처음부터</button></label></div><p class="titleNote">키보드 또는 터치로 즐기는 작은 섬의 배달 이야기<br>주민과 충돌하면 게임 오버 · 진행은 자동 저장됩니다.</p><div class="titleBtns"><button id="start" class="primary">배달 시작하기</button></div></div></div>
-<div id="hud" class="hidden"><div class="topbar glass"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">📦 <b id="cargo">0 / 3</b></span><span class="pill">🕰 <b id="clock">07:00</b></span><span class="pill">📖 <b id="chapter">1장</b></span></div><aside class="phone glass"><div class="phoneHead"><h2>🌼 동네 배달</h2><button id="phoneToggle" aria-expanded="true">접기</button><button id="garageBtn">차고</button></div><div id="orders"></div></aside><div id="quickActions"><button id="mapBtn">지도 M</button><button id="cameraBtn">시점 C</button><button id="pauseBtn">메뉴 Esc</button></div><div id="touchDrive"><button data-drive="KeyA" aria-label="왼쪽 조향">◀</button><button data-drive="KeyW" aria-label="가속">▲</button><button data-drive="KeyD" aria-label="오른쪽 조향">▶</button><button data-drive="KeyS" aria-label="후진">▼</button><button data-drive="Space" aria-label="브레이크">■</button><button id="touchHorn" aria-label="경적">♪</button></div><div id="help" class="help glass">WASD / 방향키 · 운전<br>Space · 핸드브레이크　E · 상호작용<br>H · 경적　C · 카메라　M · 지도　Esc · 일시정지<br>⚠ 주민과 충돌하면 게임 오버</div><div id="notice" class="notice glass hidden"></div><div id="prompt" class="prompt hidden"></div><div id="map" class="map glass hidden"><h2>🗺️ 보들섬 지도</h2><button class="mapClose">닫기 M</button><div class="mapGrid"><div class="mapSea"></div><div class="mapIsland"></div><div class="roadMap"></div><span class="mapPin" style="left:25%;top:60%">🏤<small>우체국</small></span><span class="mapPin" style="left:45%;top:48%">☕<small>중심가</small></span><span class="mapPin" style="left:70%;top:30%">🏡<small>언덕마을</small></span><span class="mapPin" style="left:22%;top:24%">⚓<small>항구</small></span><span class="mapPin" style="left:83%;top:58%">🦆<small>공원</small></span></div></div></div><div class="vignette"></div>
+<div id="hud" class="hidden"><div class="topbar glass"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">📦 <b id="cargo">0 / 3</b></span><span class="pill">🕰 <b id="clock">07:00</b></span><span class="pill">📖 <b id="chapter">1장</b></span></div><aside class="phone glass"><div class="phoneHead"><h2>🌼 동네 배달</h2><button id="phoneToggle" aria-expanded="true">접기</button><button id="garageBtn">차고</button></div><div id="orders"></div></aside><output id="speedValue" aria-live="off">0 km/h</output><div id="quickActions"><button id="mapBtn">지도 M</button><button id="cameraBtn">시점 C</button><button id="pauseBtn">메뉴 Esc</button></div><div id="touchDrive"><button data-drive="KeyA" aria-label="왼쪽 조향">◀</button><button data-drive="KeyW" aria-label="가속">▲</button><button data-drive="KeyD" aria-label="오른쪽 조향">▶</button><button data-drive="KeyS" aria-label="후진">▼</button><button data-drive="Space" aria-label="브레이크">■</button><button id="touchHorn" aria-label="경적">♪</button></div><div id="help" class="help glass">WASD / 방향키 · 운전<br>Space · 핸드브레이크　E · 상호작용<br>H · 경적　C · 카메라　M · 지도　Esc · 일시정지<br>⚠ 주민과 충돌하면 게임 오버</div><div id="notice" class="notice glass hidden"></div><div id="prompt" class="prompt hidden"></div><div id="map" class="map glass hidden"><h2>🗺️ 보들섬 지도</h2><button class="mapClose">닫기 M</button><div class="mapGrid"><div class="mapSea"></div><div class="mapIsland"></div><div class="roadMap"></div><span class="mapPin" style="left:25%;top:60%">🏤<small>우체국</small></span><span class="mapPin" style="left:45%;top:48%">☕<small>중심가</small></span><span class="mapPin" style="left:70%;top:30%">🏡<small>언덕마을</small></span><span class="mapPin" style="left:22%;top:24%">⚓<small>항구</small></span><span class="mapPin" style="left:83%;top:58%">🦆<small>공원</small></span></div></div></div><div class="vignette"></div>
 <div id="pause" class="modal hidden"><div class="modalCard glass"><h2>잠시 쉬어가요 ☕</h2><div class="pauseBtns"><button id="resume" class="primary">계속 배달하기</button><button id="saveBtn">지금 저장하기</button><button id="rescueBtn">차량을 안전한 길로 옮기기</button><button id="exportBtn">저장 파일 내려받기</button><button id="importBtn">저장 파일 불러오기</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button id="titleBtn">타이틀로</button></div></div></div>
 <div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량 업그레이드와 음량·그래픽·카메라 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
 <div id="fuelStation" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fuelHeading"><div class="modalCard glass"><h2 id="fuelHeading">⛽ 솔바람 언덕 주유소</h2><p>강 건너 언덕 정상 · 1 L = 2 동전</p><div id="fuelQuote" class="stationInfo"></div><div class="fuelChoices"><button id="fuelFive">5 L 충전</button><button id="fuelTen">10 L 충전</button><button id="fuelFull" class="primary">가득 충전</button></div><p><small>정차한 차량에만 주유할 수 있어요. 오르막에서는 속도가 줄고 연료 소비가 늘어납니다. 정차·메뉴·지도에서는 연료를 소비하지 않아요.</small></p><button id="fuelClose">주유소 나가기</button></div></div>
@@ -634,17 +962,11 @@ function updateWorld(dt, t) {
     const mins = Math.floor(gameTime * 1440);
     $('#clock').textContent =
       String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    $('#speedValue').textContent=(speed<-.12?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h';
     refreshContracts();
     updateNavigation();
   }
-  if (ambientGain) {
-    ambientGain.gain.setTargetAtTime(
-      0.035 + rain * 0.05 + nightValue * 0.015,
-      audio.currentTime,
-      0.8,
-    );
-    ambientFilter.frequency.setTargetAtTime(400 + rain * 1200, audio.currentTime, 0.8);
-  }
+
 }
 
 function stepGameplay(dt, input = null) {
@@ -3243,8 +3565,6 @@ function updateDrive(dt, input = null) {
     const z = car.position.z - side * Math.sin(yaw) - 1.4 * Math.cos(yaw);
     spawnParticle(x, terrainHeight(x, z) + 0.26, z, rain ? 0xb9d9e7 : handling.ground.dust, 0.45);
   }
-  if (engineOsc)
-    engineOsc.frequency.setTargetAtTime(45 + Math.abs(speed) * 5, audio.currentTime, 0.1);
 }
 function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
   const angle = Math.atan2(Math.sin(toYaw - fromYaw), Math.cos(toYaw - fromYaw)),
@@ -3315,7 +3635,7 @@ function endDrive(reason) {
   $('#notice').classList.add('hidden');
   $('#help').classList.add('hidden');
   setModal('gameOver');
-  tone('no');
+  tone('gameover');
   persist();
   $('#gameOverRestart').focus();
 }
@@ -4027,6 +4347,7 @@ function accept(id) {
   o.state = 'accepted';
   o.age = 0;
   selectedId = id;
+  if(innerWidth<=760&&!$('.phone').classList.contains('compact'))$('#phoneToggle').click();
   tone('accept');
   spawnOrders();
   notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
@@ -4105,7 +4426,7 @@ function complete(o) {
     .forEach((r) => (r.userData.waveUntil = simTime + 3));
   syncParcels();
   confetti();
-  tone('coin');
+  tone(o.main && save.mainDone%3===0?'unlock':'coin');
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
@@ -4242,11 +4563,12 @@ function fuelEstimate(target) {
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
   const pickup = delivery?.state === 'accepted' && selectedId !== 'garage' && selectedId !== 'fuel';
-  const last = pickup ? spot(delivery.to) : target;
+  const touring=delivery?.kind==='tour'&&!delivery.visited&&!['garage','fuel'].includes(selectedId);
+  const last = pickup||touring ? spot(delivery.to) : target;
   const viaStation = save.chapter >= 2 && last.id !== 'fuel';
   const cost =
     forecastFuel(routePoints) +
-    (pickup ? fuelBetween(target, last) : 0) +
+    (touring ? fuelBetween(target,spot('bakery')) + fuelBetween(spot('bakery'),last) : pickup ? fuelBetween(target, last) : 0) +
     (viaStation ? fuelBetween(last, spot('fuel')) : 0);
   if (!Number.isFinite(cost)) return '';
   const reserve = save.fuel - cost;
@@ -4382,7 +4704,7 @@ function refuel(litres) {
   updateHUD();
   renderFuelStation();
   persist();
-  tone('coin');
+  tone('fuel');
   notify(q.amount.toFixed(1) + ' L 충전 · ' + q.cost + ' 동전 결제');
   return true;
 }
@@ -4874,7 +5196,7 @@ function addEvents() {
   $('.mapClose').onclick = toggleMap;
   $('#volume').oninput = (e) => {
     save.volume = +e.target.value;
-    if (audio) audio.masterGain.gain.value = save.volume * 0.16;
+    syncAudio();
     persist();
   };
   $('#quality').onchange = (e) => {
@@ -4960,6 +5282,7 @@ function togglePause() {
 function toggleMap() {
   if (!running || paused) return;
   mapOpen = !mapOpen;
+  syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
   if (mapOpen) drawMap();
@@ -5097,7 +5420,7 @@ function setModal(id) {
     mapOpen = false;
     $('#map').classList.add('hidden');
   }
-  if (engineGain) engineGain.gain.setTargetAtTime(id ? 0 : 0.035, audio.currentTime, 0.2);
+  syncAudio();
 }
 function setQuality() {
   const ratio = Math.min(
@@ -5211,6 +5534,15 @@ function drawMap() {
   ctx.fill();
 }
 
+let handoverFocus = 0,
+  driveLook = 0;
+function routeCue(angle, distance) {
+  if (distance < 3) return '원 안에서 정차';
+  const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+  if (Math.abs(turn) > 2.35) return '안전한 곳에서 유턴';
+  if (Math.abs(turn) > 0.44) return turn > 0 ? '왼쪽으로' : '오른쪽으로';
+  return distance < 9 ? '서서히 감속' : '직진';
+}
 function updateCamera(dt) {
   if (!running) {
     camera.position.set(Math.cos(simTime * 0.045) * 78, 58, Math.sin(simTime * 0.045) * 65);
@@ -5221,8 +5553,20 @@ function updateCamera(dt) {
   cameraHeading +=
     Math.atan2(Math.sin(yaw - cameraHeading), Math.cos(yaw - cameraHeading)) *
     (1 - Math.exp(-3 * dt));
+  const gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  handoverFocus = THREE.MathUtils.lerp(
+    handoverFocus,
+    !gentle && !iso && stopTimer > 0 ? 1 : 0,
+    1 - Math.exp(-dt * 3),
+  );
+  driveLook = THREE.MathUtils.lerp(
+    driveLook,
+    !gentle && !iso ? THREE.MathUtils.clamp(speed * 0.32, -2.5, 3) : 0,
+    1 - Math.exp(-dt * 4),
+  );
   const dir = new THREE.Vector3(Math.sin(cameraHeading), 0, Math.cos(cameraHeading)),
     focus = car.position.clone().add(new THREE.Vector3(0, 1.9, 0));
+  focus.addScaledVector(dir, driveLook);
   const desired = car.position
     .clone()
     .add(
@@ -5313,7 +5657,7 @@ function updateCamera(dt) {
   }
   camera.fov = THREE.MathUtils.lerp(
     camera.fov,
-    iso ? 42 : 48 + Math.abs(speed) * 0.3,
+    iso ? 42 : 48 + (gentle ? 0 : Math.abs(speed) * 0.3) - handoverFocus * 5,
     1 - Math.exp(-4 * dt),
   );
   camera.updateProjectionMatrix();
@@ -5356,9 +5700,9 @@ function updateNavigation() {
     $('#hud').append(n);
   }
   const next = routePoints.find((p) => p.distanceTo(car.position) > 4) || routePoints.at(-1);
-  let distance = 0;
+  let distance = routePoints.length === 1 ? planarDistance(car.position, t.zone) : 0;
   for (let i = 1; i < routePoints.length; i++)
-    distance += routePoints[i].distanceTo(routePoints[i - 1]);
+    distance += routePoints[i].distanceTo(i === 1 ? car.position : routePoints[i - 1]);
   const angle = next ? Math.atan2(next.x - car.position.x, next.z - car.position.z) - yaw : 0;
   n.innerHTML =
     '<b>' +
@@ -5367,10 +5711,16 @@ function updateNavigation() {
     (-angle * 180) / Math.PI +
     'deg)">↑</span> ' +
     (next
-      ? Math.round(distance) + ' m · 도로를 따라가세요'
+      ? Math.round(distance) + ' m · ' + routeCue(angle, distance)
       : '현재 통행 가능한 도로를 찾을 수 없어요') +
     '<br><small>' +
-    (t.id === 'fuel' ? '원 안에 정차 → E · 유료 주유' : '흰 테두리 길을 따라 원 안에 정차') +
+    (t.id === 'fuel'
+      ? '원 안에 정차 → E · 유료 주유'
+      : orders.some(
+            (o) => o.kind === 'tour' && o.state === 'cargo' && !o.visited && t.id === 'bakery',
+          )
+        ? '경유 · 빵집에서 정차'
+        : '흰 테두리 길을 따라 원 안에 정차') +
     '</small>' +
     (next ? fuelEstimate(t) : '') +
     (roadGrade > 0.06 ? '<span class="gradeTag">↗ 오르막 · 감속 / 연료 소비 증가</span>' : '');
@@ -5653,109 +6003,193 @@ function showRoute() {
   scene.add(group);
 }
 
+// One transport per AudioContext. World audio fades independently of menu and reward cues.
 function initAudio() {
-  if (audio) return;
+  if (audio && audio.state !== 'closed') return;
   try {
     audio = new (window.AudioContext || window.webkitAudioContext)();
     audio.masterGain = audio.createGain();
-    audio.masterGain.gain.value = save.volume * 0.16;
+    audio.masterGain.gain.value = 0;
     audio.masterGain.connect(audio.destination);
+    audio.worldBus = audio.createGain();
+    audio.worldBus.gain.value = 0;
+    audio.worldBus.connect(audio.masterGain);
     engineOsc = audio.createOscillator();
-    const g = audio.createGain();
     engineOsc.type = 'triangle';
-    engineOsc.frequency.value = 55;
-    g.gain.value = 0.035;
-    engineGain = g;
-    engineOsc.connect(g).connect(audio.masterGain);
+    engineOsc.frequency.value = 45;
+    engineGain = audio.createGain();
+    engineGain.gain.value = 0;
+    engineOsc.connect(engineGain).connect(audio.worldBus);
     engineOsc.start();
     startAmbient();
     music();
-  } catch (e) {
-    audio = null;
+  } catch {
+    audio?.close?.()?.catch(() => {});
+    audio = engineOsc = engineGain = ambientGain = ambientFilter = null;
   }
 }
+
+function audioNote(bus, at, hz, level, length, wave = 'sine', endHz = hz, attack = 0.012) {
+  const osc = audio.createOscillator(),
+    amp = audio.createGain();
+  osc.type = wave;
+  osc.frequency.setValueAtTime(hz, at);
+  if (hz !== endHz) osc.frequency.exponentialRampToValueAtTime(endHz, at + length * 0.7);
+  amp.gain.setValueAtTime(0, at);
+  amp.gain.linearRampToValueAtTime(level, at + attack);
+  amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(amp).connect(bus);
+  osc.onended = () => {
+    osc.disconnect();
+    amp.disconnect();
+  };
+  osc.start(at);
+  osc.stop(at + length + 0.01);
+}
+
+const parcelCues = {
+  accept: [392, 523, 659],
+  pickup: [523, 784],
+  coin: [880, 1319],
+  no: [196, 147],
+  fuel: [294, 370, 440, 587],
+  unlock: [392, 494, 587, 784, 988, 1175],
+  gameover: [392, 330, 294, 196],
+};
 function tone(type) {
-  if (!audio) return;
-  const o = audio.createOscillator(),
-    g = audio.createGain();
-  o.connect(g).connect(audio.masterGain);
-  let f =
-    type === 'coin'
-      ? 880
-      : type === 'horn'
-        ? save.horn === 'bird'
-          ? 760
-          : 240
-        : type === 'no'
-          ? 130
-          : type === 'pickup'
-            ? 520
-            : type === 'bump'
-              ? 80
-              : 420;
-  o.type = type === 'horn' ? 'sine' : 'triangle';
-  o.frequency.setValueAtTime(f, audio.currentTime);
-  if (type === 'coin') o.frequency.exponentialRampToValueAtTime(1320, audio.currentTime + 0.16);
-  g.gain.setValueAtTime(0.6, audio.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + (type === 'horn' ? 0.35 : 0.22));
-  o.start();
-  o.stop(audio.currentTime + 0.4);
-}
-function music() {
-  if (!audio) return;
-  const chords = [
-    [130.81, 164.81, 196, 246.94],
-    [110, 130.81, 164.81, 196],
-    [87.31, 130.81, 174.61, 220],
-    [98, 146.83, 196, 246.94],
-  ];
-  let beat = 0;
-  setInterval(() => {
-    if (!running || paused || !audio) return;
-    const chord = chords[Math.floor(beat / 8) % 4],
-      f = chord[beat % 4],
-      o = audio.createOscillator(),
-      g = audio.createGain();
-    o.type = 'triangle';
-    o.frequency.value = f * (beat % 8 > 3 ? 2 : 1);
-    g.gain.setValueAtTime(0.001, audio.currentTime);
-    g.gain.linearRampToValueAtTime(0.12, audio.currentTime + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 1.4);
-    o.connect(g).connect(audio.masterGain);
-    o.start();
-    o.stop(audio.currentTime + 1.5);
-    if (beat % 16 === 0 && nightValue < 0.5) {
-      const bird = audio.createOscillator(),
-        bg = audio.createGain();
-      bird.frequency.setValueAtTime(1700, audio.currentTime);
-      bird.frequency.exponentialRampToValueAtTime(2300, audio.currentTime + 0.12);
-      bg.gain.setValueAtTime(0.04, audio.currentTime);
-      bg.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.3);
-      bird.connect(bg).connect(audio.masterGain);
-      bird.start();
-      bird.stop(audio.currentTime + 0.31);
+  if (!audio || !save.volume || audio.state !== 'running' || document.hidden) return;
+  const at = audio.currentTime,
+    bus = audio.masterGain;
+  if (type === 'horn' || type === 'bump') {
+    if (at < (audio[type + 'Until'] || 0)) return;
+    audio[type + 'Until'] = at + 0.22;
+    if (type === 'bump') audioNote(bus, at, 142, 0.46, 0.23, 'triangle', 42);
+    else if (save.horn === 'bird') {
+      audioNote(bus, at, 760, 0.28, 0.19, 'sine', 1200);
+      audioNote(bus, at + 0.13, 1120, 0.25, 0.2, 'sine', 840);
+    } else {
+      audioNote(bus, at, 247, 0.32, 0.4, 'triangle', 240);
+      audioNote(bus, at, 311, 0.21, 0.38, 'sine', 307);
     }
-    beat++;
-  }, 480);
-}
-function startAmbient() {
-  const buffer = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate),
-    data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < data.length; i++) {
-    last = (last + Math.random() * 0.04 - 0.02) * 0.98;
-    data[i] = last;
+    return;
   }
+  const slow = type === 'gameover' || type === 'unlock';
+  (parcelCues[type] || [420]).forEach((hz, i) =>
+    audioNote(bus, at + i * (slow ? 0.145 : 0.077), hz, 0.28, slow ? 0.82 : 0.38, 'triangle'),
+  );
+}
+
+function startAmbient() {
+  if (!audio || audio.surf) return;
+  const buffer = audio.createBuffer(1, audio.sampleRate * 4, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
-  ambientFilter = audio.createBiquadFilter();
-  ambientFilter.type = 'lowpass';
-  ambientFilter.frequency.value = 450;
-  ambientGain = audio.createGain();
-  ambientGain.gain.value = 0.04;
-  source.connect(ambientFilter).connect(ambientGain).connect(audio.masterGain);
+  function layer(type, frequency) {
+    const filter = audio.createBiquadFilter(),
+      gain = audio.createGain();
+    filter.type = type;
+    filter.frequency.value = frequency;
+    filter.Q.value = 0.65;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(audio.worldBus);
+    return { filter, gain };
+  }
+  const weather = layer('lowpass', 450);
+  ambientGain = weather.gain;
+  ambientFilter = weather.filter;
+  audio.surf = layer('bandpass', 310);
+  audio.tires = layer('bandpass', 860);
   source.start();
+}
+
+const parcelAudioTargets = new WeakMap();
+function syncAudio() {
+  if (!audio || audio.state === 'closed') return;
+  const now = audio.currentTime;
+  const target = (param, value, glide = 0.09) => {
+    if (parcelAudioTargets.get(param) === value) return;
+    parcelAudioTargets.set(param, value);
+    param.setTargetAtTime(value, now, glide);
+  };
+  const active = running && !paused && !mapOpen && !gameOver && !document.hidden;
+  target(audio.masterGain.gain, document.hidden ? 0 : save.volume * 0.16, 0.025);
+  target(audio.worldBus.gain, active ? 1 : 0, active ? 0.13 : 0.035);
+  if (!active || !save.volume || audio.state !== 'running' || !car) return false;
+  const { x, z } = car.position;
+  const shore = Math.max(0, 1 - Math.hypot(x + 43, z + 34) / 36);
+  const swell = 0.6 + 0.28 * Math.sin(now * 1.3) + 0.12 * Math.sin(now * 0.8);
+  target(audio.surf.gain.gain, shore * swell * 0.38, 0.3);
+  target(audio.surf.filter.frequency, 220 + 480 * swell, 0.3);
+  target(ambientGain.gain, 0.025 + rain * 0.18 + nightValue * 0.012, 0.56);
+  target(ambientFilter.frequency, 410 + rain * 2450, 0.56);
+  const velocity = Math.abs(speed);
+  target(engineOsc.frequency, 45 + velocity * 5);
+  target(engineGain.gain, 0.028 + velocity * 0.005);
+  target(audio.tires.gain.gain, velocity * (0.007 + rain * 0.006));
+  return true;
+}
+
+const parcelChords = [
+  [130.81, 164.81, 196, 246.94],
+  [110, 130.81, 164.81, 196],
+  [87.31, 130.81, 174.61, 220],
+  [98, 146.83, 196, 246.94],
+];
+function music() {
+  if (!audio || audio.parcelTimer != null) return;
+  const ctx = audio,
+    bus = ctx.worldBus;
+  let beat = 0,
+    next = 0;
+  function pulse() {
+    if (audio !== ctx || ctx.state === 'closed') {
+      clearInterval(ctx.parcelTimer);
+      document.removeEventListener('visibilitychange', syncAudio);
+      return;
+    }
+    if (!syncAudio()) {
+      next = 0;
+      return;
+    }
+    const now = ctx.currentTime;
+    if (next > now + 0.12) return;
+    // Skip stale beats after a suspended tab. Never queue a catch-up burst.
+    const at = Math.max(now + 0.005, next);
+    const { x, z, y } = car.position;
+    const port = x < -20 && z < -14,
+      hill = y > 2;
+    const night = nightValue > 0.5;
+    const pond = spot('park');
+    const celebration = night && festival.length && Math.hypot(x - pond.x - 2, z - pond.z + 2) < 32;
+    const step = beat % 8;
+    const chord = parcelChords[Math.floor(beat / 8)];
+    const phrase = celebration
+      ? [0, 2, 3, 2, 1, 3, 2, 1]
+      : night
+        ? [0, -1, 2, 3, -1, 1, 2, -1]
+        : [0, 1, 2, -1, 3, 2, 1, -1];
+    if (step === 0) audioNote(bus, at, chord[0], 0.11, 2.4);
+    if (phrase[step] >= 0) {
+      const hz = chord[phrase[step]] * 2;
+      if (port) audioNote(bus, at, hz, 0.13, 0.78, 'triangle', hz * 1.006, 0.055);
+      else if (hill) audioNote(bus, at, hz * 2, 0.095, 1.7, 'sine', hz * 2, 0.1);
+      else audioNote(bus, at, hz, 0.135, night ? 1.9 : 1.1, night ? 'sine' : 'triangle');
+      if (celebration || hill) audioNote(bus, at, hz * 3, 0.035, 0.38);
+    }
+    if (celebration && step % 2 === 0) audioNote(bus, at, 145, 0.19, 0.19, 'sine', 64);
+    if (beat % 16 === 0 && !night && rain < 0.2 && !port) {
+      audioNote(bus, at, 1610, 0.029, 0.23, 'sine', 2250);
+      audioNote(bus, at + 0.21, 2140, 0.023, 0.18, 'sine', 1780);
+    }
+    next = at + (celebration ? 0.29 : night ? 0.57 : 0.43);
+    beat = (beat + 1) % 32;
+  }
+  document.addEventListener('visibilitychange', syncAudio);
+  ctx.parcelTimer = setInterval(pulse, 80);
+  pulse();
 }
 
 init();
@@ -6138,6 +6572,14 @@ function runChecks() {
       result=trial(3,0,false)<trial(0,0,false)&&trial(0,1,true)>trial(0,0,true);
     }finally{orders=prev;rain=wet;}
     return result;
+  });
+  check('다음 회전·정차·유턴 안내 및 계기판',()=>routeCue(.7,18)==='왼쪽으로'&&routeCue(-.7,18)==='오른쪽으로'&&routeCue(Math.PI,30).includes('유턴')&&routeCue(0,2).includes('정차')&&!!$('#speedValue'));
+  check('지역 환경음·효과음·메뉴 음소거 복구',()=>{
+    initAudio();if(!audio?.worldBus||!audio.surf||!audio.tires)return false;
+    const timer=audio.parcelTimer;music();
+    for(const cue of ['coin','fuel','unlock','horn','accept','bump','gameover'])tone(cue);
+    setModal('pause');const muted=parcelAudioTargets.get(audio.worldBus.gain)===0;
+    setModal(null);return muted&&timer===audio.parcelTimer&&parcelAudioTargets.get(audio.worldBus.gain)===1;
   });
   check('가속·감속·조향·바퀴', () => {
     car.position.set(-20, 0, 35);
@@ -7014,6 +7456,11 @@ async function runReleaseChecks() {
       if (o.state !== 'cargo') throw Error('추가 집 수령 실패 ' + id);
       await fuelStop();
       selectedId = o.id;
+      if(o.kind==='tour'){
+        await leg('bakery');
+        if(!o.visited)throw Error('빵집 경유 누락');
+        await fuelStop();
+      }
       additional.push(await leg(id));
       if (orders.includes(o)) throw Error('추가 집 배달 실패 ' + id);
     }

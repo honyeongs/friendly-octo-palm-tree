@@ -247,7 +247,7 @@ function addEvents() {
   $('.mapClose').onclick = toggleMap;
   $('#volume').oninput = (e) => {
     save.volume = +e.target.value;
-    if (audio) audio.masterGain.gain.value = save.volume * 0.16;
+    syncAudio();
     persist();
   };
   $('#quality').onchange = (e) => {
@@ -333,6 +333,7 @@ function togglePause() {
 function toggleMap() {
   if (!running || paused) return;
   mapOpen = !mapOpen;
+  syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
   if (mapOpen) drawMap();
@@ -470,7 +471,7 @@ function setModal(id) {
     mapOpen = false;
     $('#map').classList.add('hidden');
   }
-  if (engineGain) engineGain.gain.setTargetAtTime(id ? 0 : 0.035, audio.currentTime, 0.2);
+  syncAudio();
 }
 function setQuality() {
   const ratio = Math.min(

@@ -43,7 +43,10 @@ const gameplay = [
   await read('tests/release.js'),
 ].join('\n');
 await esbuild.transform(gameplay, { format: 'esm', target: 'es2022' });
-const source = (await read('game.html')).replace('/* PARCEL_SOURCE */', () => gameplay);
+const css = await read('src/presentation.css');
+const source = (await read('game.html'))
+  .replace('</style>', () => css + '\n</style>')
+  .replace('/* PARCEL_SOURCE */', () => gameplay);
 const html = source.replace(
   '<!-- PARCEL_RUNTIME -->',
   '<!-- Bundled Three.js 0.169.0. ' +

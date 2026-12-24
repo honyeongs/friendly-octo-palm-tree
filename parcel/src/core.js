@@ -287,17 +287,11 @@ function updateWorld(dt, t) {
     const mins = Math.floor(gameTime * 1440);
     $('#clock').textContent =
       String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
+    $('#speedValue').textContent=(speed<-.12?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h';
     refreshContracts();
     updateNavigation();
   }
-  if (ambientGain) {
-    ambientGain.gain.setTargetAtTime(
-      0.035 + rain * 0.05 + nightValue * 0.015,
-      audio.currentTime,
-      0.8,
-    );
-    ambientFilter.frequency.setTargetAtTime(400 + rain * 1200, audio.currentTime, 0.8);
-  }
+
 }
 
 function stepGameplay(dt, input = null) {

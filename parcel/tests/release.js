@@ -378,6 +378,14 @@ function runChecks() {
     }finally{orders=prev;rain=wet;}
     return result;
   });
+  check('다음 회전·정차·유턴 안내 및 계기판',()=>routeCue(.7,18)==='왼쪽으로'&&routeCue(-.7,18)==='오른쪽으로'&&routeCue(Math.PI,30).includes('유턴')&&routeCue(0,2).includes('정차')&&!!$('#speedValue'));
+  check('지역 환경음·효과음·메뉴 음소거 복구',()=>{
+    initAudio();if(!audio?.worldBus||!audio.surf||!audio.tires)return false;
+    const timer=audio.parcelTimer;music();
+    for(const cue of ['coin','fuel','unlock','horn','accept','bump','gameover'])tone(cue);
+    setModal('pause');const muted=parcelAudioTargets.get(audio.worldBus.gain)===0;
+    setModal(null);return muted&&timer===audio.parcelTimer&&parcelAudioTargets.get(audio.worldBus.gain)===1;
+  });
   check('가속·감속·조향·바퀴', () => {
     car.position.set(-20, 0, 35);
     yaw = 0;
@@ -1253,6 +1261,11 @@ async function runReleaseChecks() {
       if (o.state !== 'cargo') throw Error('추가 집 수령 실패 ' + id);
       await fuelStop();
       selectedId = o.id;
+      if(o.kind==='tour'){
+        await leg('bakery');
+        if(!o.visited)throw Error('빵집 경유 누락');
+        await fuelStop();
+      }
       additional.push(await leg(id));
       if (orders.includes(o)) throw Error('추가 집 배달 실패 ' + id);
     }

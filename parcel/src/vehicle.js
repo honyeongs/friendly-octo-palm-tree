@@ -347,8 +347,6 @@ function updateDrive(dt, input = null) {
     const z = car.position.z - side * Math.sin(yaw) - 1.4 * Math.cos(yaw);
     spawnParticle(x, terrainHeight(x, z) + 0.26, z, rain ? 0xb9d9e7 : handling.ground.dust, 0.45);
   }
-  if (engineOsc)
-    engineOsc.frequency.setTargetAtTime(45 + Math.abs(speed) * 5, audio.currentTime, 0.1);
 }
 function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
   const angle = Math.atan2(Math.sin(toYaw - fromYaw), Math.cos(toYaw - fromYaw)),
@@ -419,7 +417,7 @@ function endDrive(reason) {
   $('#notice').classList.add('hidden');
   $('#help').classList.add('hidden');
   setModal('gameOver');
-  tone('no');
+  tone('gameover');
   persist();
   $('#gameOverRestart').focus();
 }

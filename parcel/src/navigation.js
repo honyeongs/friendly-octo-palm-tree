@@ -1,3 +1,12 @@
+let handoverFocus = 0,
+  driveLook = 0;
+function routeCue(angle, distance) {
+  if (distance < 3) return '원 안에서 정차';
+  const turn = Math.atan2(Math.sin(angle), Math.cos(angle));
+  if (Math.abs(turn) > 2.35) return '안전한 곳에서 유턴';
+  if (Math.abs(turn) > 0.44) return turn > 0 ? '왼쪽으로' : '오른쪽으로';
+  return distance < 9 ? '서서히 감속' : '직진';
+}
 function updateCamera(dt) {
   if (!running) {
     camera.position.set(Math.cos(simTime * 0.045) * 78, 58, Math.sin(simTime * 0.045) * 65);
@@ -8,8 +17,20 @@ function updateCamera(dt) {
   cameraHeading +=
     Math.atan2(Math.sin(yaw - cameraHeading), Math.cos(yaw - cameraHeading)) *
     (1 - Math.exp(-3 * dt));
+  const gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  handoverFocus = THREE.MathUtils.lerp(
+    handoverFocus,
+    !gentle && !iso && stopTimer > 0 ? 1 : 0,
+    1 - Math.exp(-dt * 3),
+  );
+  driveLook = THREE.MathUtils.lerp(
+    driveLook,
+    !gentle && !iso ? THREE.MathUtils.clamp(speed * 0.32, -2.5, 3) : 0,
+    1 - Math.exp(-dt * 4),
+  );
   const dir = new THREE.Vector3(Math.sin(cameraHeading), 0, Math.cos(cameraHeading)),
     focus = car.position.clone().add(new THREE.Vector3(0, 1.9, 0));
+  focus.addScaledVector(dir, driveLook);
   const desired = car.position
     .clone()
     .add(
@@ -100,7 +121,7 @@ function updateCamera(dt) {
   }
   camera.fov = THREE.MathUtils.lerp(
     camera.fov,
-    iso ? 42 : 48 + Math.abs(speed) * 0.3,
+    iso ? 42 : 48 + (gentle ? 0 : Math.abs(speed) * 0.3) - handoverFocus * 5,
     1 - Math.exp(-4 * dt),
   );
   camera.updateProjectionMatrix();
@@ -143,9 +164,9 @@ function updateNavigation() {
     $('#hud').append(n);
   }
   const next = routePoints.find((p) => p.distanceTo(car.position) > 4) || routePoints.at(-1);
-  let distance = 0;
+  let distance = routePoints.length === 1 ? planarDistance(car.position, t.zone) : 0;
   for (let i = 1; i < routePoints.length; i++)
-    distance += routePoints[i].distanceTo(routePoints[i - 1]);
+    distance += routePoints[i].distanceTo(i === 1 ? car.position : routePoints[i - 1]);
   const angle = next ? Math.atan2(next.x - car.position.x, next.z - car.position.z) - yaw : 0;
   n.innerHTML =
     '<b>' +
@@ -154,10 +175,16 @@ function updateNavigation() {
     (-angle * 180) / Math.PI +
     'deg)">↑</span> ' +
     (next
-      ? Math.round(distance) + ' m · 도로를 따라가세요'
+      ? Math.round(distance) + ' m · ' + routeCue(angle, distance)
       : '현재 통행 가능한 도로를 찾을 수 없어요') +
     '<br><small>' +
-    (t.id === 'fuel' ? '원 안에 정차 → E · 유료 주유' : '흰 테두리 길을 따라 원 안에 정차') +
+    (t.id === 'fuel'
+      ? '원 안에 정차 → E · 유료 주유'
+      : orders.some(
+            (o) => o.kind === 'tour' && o.state === 'cargo' && !o.visited && t.id === 'bakery',
+          )
+        ? '경유 · 빵집에서 정차'
+        : '흰 테두리 길을 따라 원 안에 정차') +
     '</small>' +
     (next ? fuelEstimate(t) : '') +
     (roadGrade > 0.06 ? '<span class="gradeTag">↗ 오르막 · 감속 / 연료 소비 증가</span>' : '');
