@@ -146,6 +146,10 @@ function renderOrders() {
           selectedId = o.id;
           renderOrders();
           updateMarker();
+          if (innerWidth <= 760 && !$('.phone').classList.contains('compact'))
+            $('#phoneToggle').click();
+          updateNavigation();
+          persist();
         }
       }),
   );
@@ -166,6 +170,7 @@ function accept(id) {
   if (innerWidth <= 760 && !$('.phone').classList.contains('compact')) $('#phoneToggle').click();
   tone('accept');
   spawnOrders();
+  if (!releaseTestDriving) updateNavigation();
   notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
 }
 function activeTarget() {
@@ -239,13 +244,13 @@ function complete(o) {
     }
   }
   residents
-    .filter((r) => r.userData.name === people[o.person || 0][0])
+    .filter((r) => r.userData.site === o.to || r.userData.name === people[o.person || 0][0])
     .forEach((r) => (r.userData.waveUntil = simTime + 3));
   syncParcels();
   confetti();
   tone(o.main && save.mainDone % 3 === 0 ? 'unlock' : 'coin');
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
-  if (selectedId !== 'fuel') selectedId = null;
+  if (selectedId === o.id) selectedId = null;
   spawnOrders();
   notify(
     '배달 완료! +' +
@@ -312,7 +317,7 @@ function updateService(dt) {
   }
   stopTimer += dt;
   $('#prompt').textContent =
-    (o.state === 'cargo' ? '배달하는 중' : '물품을 싣는 중') +
+    (o.state === 'cargo' && deliveryStop(o) === o.to ? '배달하는 중' : '물품을 싣는 중') +
     ' · ' +
     Math.min(100, Math.floor((stopTimer / STOP_SECONDS) * 100)) +
     '%';

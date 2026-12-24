@@ -33,18 +33,28 @@ async function verify() {
       { polling: 300, timeout: 240000 },
     );
     const r = await result.jsonValue();
+    const metres = r.results.at(-1).totalMetres;
+    if (full && r.finished && r.passed === r.total) {
+      await page.close();
+      await require('./tests/controls.cjs')(browser, (name) => {
+        r.results.push({ name, pass: true });
+        r.total++;
+        r.passed++;
+      });
+    }
     console.log(
       JSON.stringify({
         passed: r.passed,
         total: r.total,
         failed: r.results.filter((x) => !x.pass).map((x) => [x.name, x.error?.slice(0, 400)]),
-        metres: r.results.at(-1).totalMetres,
+        metres,
+        scenery: r.staticScenery,
         errors,
       }),
     );
     assert.equal(r.passed, r.total);
     if (full) assert.ok(r.finished);
-    assert.ok(r.total >= (full ? 74 : 30));
+    assert.ok(r.total >= (full ? 96 : 52));
     assert.deepEqual(errors, []);
     if (process.argv.includes('--report'))
       require('node:fs').writeFileSync(

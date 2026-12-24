@@ -494,6 +494,7 @@ function resetCrash() {
   carVisual.rotation.set(0, 0, 0);
   speed = 0;
   steer = 0;
+  driveLook = handoverFocus = 0;
   keys = {};
   nearSpot = null;
   stopTimer = 0;
@@ -511,7 +512,7 @@ function restartDrive() {
   updateMarker();
   updateNavigation();
   persist();
-  renderer.domElement.focus({ preventScroll: true });
+  if (!paused) renderer.domElement.focus({ preventScroll: true });
   notify('새 배달을 시작해요. 주민과 연료를 확인해 주세요.');
 }
 function syncParcels() {

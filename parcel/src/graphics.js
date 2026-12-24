@@ -7,6 +7,64 @@ function mesh(g, m, shadow = true) {
   o.receiveShadow = shadow;
   return o;
 }
+// Keep each building and tree separate so culling and camera fades stay local.
+// Only rigid opaque trim with matching material properties can share a draw call.
+function batchScenery() {
+  let before = 0,
+    after = 0;
+  const batch = (group, skip) => {
+    const parts = group.children
+      .slice(skip)
+      .filter(
+        (o) =>
+          o.isMesh &&
+          !o.isInstancedMesh &&
+          o.visible &&
+          !o.name &&
+          o.children.length === 0 &&
+          o.castShadow &&
+          o.receiveShadow &&
+          o.material.isMeshStandardMaterial &&
+          !o.material.map &&
+          !o.material.transparent &&
+          !o.material.vertexColors &&
+          o.material.side === THREE.FrontSide &&
+          !o.userData.window &&
+          !o.userData.lamp &&
+          o.material.roughness === 0.85 &&
+          o.material.metalness === 0.02 &&
+          o.material.emissive.getHex() === 0 &&
+          o.geometry.attributes.normal,
+      );
+    if (parts.length < 3) return;
+    const input = parts.map((part) => {
+      part.updateMatrix();
+      const geo = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+      geo.deleteAttribute('uv');
+      geo.applyMatrix4(part.matrix);
+      const colors = new Float32Array(geo.attributes.position.count * 3);
+      for (let i = 0; i < colors.length; i += 3) part.material.color.toArray(colors, i);
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      return geo;
+    });
+    const merged = mergeGeometries(input);
+    input.forEach((g) => g.dispose());
+    if (!merged) return;
+    const material = mat(0xffffff);
+    material.vertexColors = true;
+    const trim = mesh(merged, material);
+    trim.name = 'staticTrim';
+    group.add(trim);
+    group.remove(...parts);
+    before += parts.length;
+    after++;
+  };
+  for (const tree of trees) batch(tree, 0);
+  for (const s of spots)
+    if (s.group && !scene.userData.outerDistrictIds.includes(s.id) && s.id !== 'fuel')
+      batch(s.group, 6);
+  scene.userData.batches = { before, after };
+}
 function roundedBox(w, h, d, r = 0.25, color = C.cream) {
   const s = geom('Shape');
   s.moveTo(-w / 2 + r, -h / 2);
@@ -21,6 +79,7 @@ function roundedBox(w, h, d, r = 0.25, color = C.cream) {
   const g = new THREE.ExtrudeGeometry(s, {
     depth: d,
     bevelEnabled: true,
+    curveSegments: Math.max(w, h) > 2 ? 6 : 3,
     bevelSegments: 2,
     steps: 1,
     bevelSize: r * 0.45,
@@ -161,8 +220,7 @@ function addResident(name, x, z, c) {
     for (const sx of [-0.36, 0, 0.36])
       ellipsoid(face, [0.37, 0.38, 0.56], [sx, 0.77 - Math.abs(sx) * 0.24, 0], C.cream);
   } else if (index % 3 === 1 && index !== 4) {
-    for (const sx of [-0.58, 0.58])
-      ellipsoid(face, [0.25, 0.26, 0.23], [sx, 0.41, -0.18], hair);
+    for (const sx of [-0.58, 0.58]) ellipsoid(face, [0.25, 0.26, 0.23], [sx, 0.41, -0.18], hair);
     ellipsoid(face, [0.17, 0.15, 0.14], [0.5, 0.46, 0.31], C.yellow);
   } else if (index !== 2) {
     const hat = index === 4 ? C.yellow : index === 3 ? C.cream : trim;
@@ -186,7 +244,16 @@ function addResident(name, x, z, c) {
   canopy.visible = false;
   g.add(canopy);
   g.position.set(x, 0, z);
-  g.userData = { name, origin: new THREE.Vector3(x, 0, z), phase: Math.random() * 9, face, eyes, smile, canopy, skin };
+  g.userData = {
+    name,
+    origin: new THREE.Vector3(x, 0, z),
+    phase: Math.random() * 9,
+    face,
+    eyes,
+    smile,
+    canopy,
+    skin,
+  };
   scene.add(g);
   residents.push(g);
 }
@@ -370,8 +437,10 @@ function decorateBuilding(s) {
     }
   } else {
     const number = Number(s.id.slice(4));
-    const roofs = [0xb76a5c, 0x597c71, 0xb36979, 0x5f7787, 0xc58b5c, 0x668991,
-      0xb15b47, 0x897299, 0xc77f5f, 0x53687f, 0x567c67, 0xa67048];
+    const roofs = [
+      0xb76a5c, 0x597c71, 0xb36979, 0x5f7787, 0xc58b5c, 0x668991, 0xb15b47, 0x897299, 0xc77f5f,
+      0x53687f, 0x567c67, 0xa67048,
+    ];
     g.children[1].scale.y = [0.78, 1.08, 0.91, 1.2][number % 4];
     g.children[1].material.color.set(roofs[number - 1] ?? 0x8c7764);
     const shutter = box(0.35, 1.3, 0.15, -2.85, 3.15, 3.4, 0x86a48d);
@@ -385,84 +454,107 @@ function decorateBuilding(s) {
 }
 // Local batches keep each house's trim together during camera fades.
 function cladBuilding(s) {
-  const g = s.group, roof = g.children[1], home = s.id.startsWith('home');
+  const g = s.group,
+    roof = g.children[1],
+    home = s.id.startsWith('home');
   const number = home ? Number(s.id.slice(4)) : 0;
-  const trim = [], panes = [], ivory = 0xffefd4;
+  const trim = [],
+    panes = [],
+    ivory = 0xffefd4;
   const accent = home ? roof.material.color.getHex() : 0x637c70;
-  const board = (x, y, z, w, h, d, color, roll = 0) => trim.push([x,y,z,w,h,d,color,roll]);
+  const board = (x, y, z, w, h, d, color, roll = 0) => trim.push([x, y, z, w, h, d, color, roll]);
   const halfWidth = 3.8 * g.children[0].scale.x;
   const glass = number % 2 ? 0x70969b : 0x658798;
   for (const side of [-1, 1]) {
     // Side windows and sills under a deep projecting eave.
     const x = side * (halfWidth + 0.055);
-    board(x,0.57,0,0.1,0.55,5.66,accent);
-    board(x,5.42,0,0.22,0.22,6.38,ivory);
-    for (const z of [-1.38,1.38]) {
+    board(x, 0.57, 0, 0.1, 0.55, 5.66, accent);
+    board(x, 5.42, 0, 0.22, 0.22, 6.38, ivory);
+    for (const z of [-1.38, 1.38]) {
       if (s.id === 'flower' && side === -1) continue;
-      board(x,2.72,z,0.14,1.97,1.74,ivory);
-      panes.push([x+side*0.1,2.72,z,0.08,1.7,1.48,glass,0]);
-      board(x+side*0.16,2.72,z,0.07,1.74,0.075,ivory);
-      board(x+side*0.16,3,z,0.07,0.088,1.5,ivory);
-      board(x,1.72,z,0.5,0.16,1.94,accent);
+      board(x, 2.72, z, 0.14, 1.97, 1.74, ivory);
+      panes.push([x + side * 0.1, 2.72, z, 0.08, 1.7, 1.48, glass, 0]);
+      board(x + side * 0.16, 2.72, z, 0.07, 1.74, 0.075, ivory);
+      board(x + side * 0.16, 3, z, 0.07, 0.088, 1.5, ivory);
+      board(x, 1.72, z, 0.5, 0.16, 1.94, accent);
     }
     const bx = side * 1.83;
-    board(bx,2.85,-3.34,1.91,2.04,0.15,ivory);
-    panes.push([bx,2.85,-3.44,1.68,1.83,0.08,glass,0]);
-    board(bx,2.85,-3.5,0.09,1.85,0.07,ivory);
-    board(bx,3.15,-3.5,1.74,0.09,0.07,ivory);
-    board(bx,1.81,-3.49,2.12,0.25,0.52,accent);
-    board(bx,2.04,-3.57,1.7,0.27,0.3,0x699465);
+    board(bx, 2.85, -3.34, 1.91, 2.04, 0.15, ivory);
+    panes.push([bx, 2.85, -3.44, 1.68, 1.83, 0.08, glass, 0]);
+    board(bx, 2.85, -3.5, 0.09, 1.85, 0.07, ivory);
+    board(bx, 3.15, -3.5, 1.74, 0.09, 0.07, ivory);
+    board(bx, 1.81, -3.49, 2.12, 0.25, 0.52, accent);
+    board(bx, 2.04, -3.57, 1.7, 0.27, 0.3, 0x699465);
     for (let j = -1; j <= 1; j++)
-      board(bx+j*0.46,2.19,-3.6,0.23,0.19,0.2,j===0 ? C.yellow : C.peach,0.3*j);
+      board(bx + j * 0.46, 2.19, -3.6, 0.23, 0.19, 0.2, j === 0 ? C.yellow : C.peach, 0.3 * j);
     if (home) {
-      board(side*2,3.16,3.41,1.36,0.087,0.075,ivory);
-      board(side*2,3.16,3.41,0.08,1.33,0.075,ivory);
-      board(side*0.78,1.48,3.37,0.14,2.84,0.16,ivory);
+      board(side * 2, 3.16, 3.41, 1.36, 0.087, 0.075, ivory);
+      board(side * 2, 3.16, 3.41, 0.08, 1.33, 0.075, ivory);
+      board(side * 0.78, 1.48, 3.37, 0.14, 2.84, 0.16, ivory);
     }
   }
-  board(0,0.6,-3.34,6.55,0.59,0.14,accent);
-  board(0,5.37,-3.35,6.9,0.24,0.2,ivory);
+  board(0, 0.6, -3.34, 6.55, 0.59, 0.14, accent);
+  board(0, 5.37, -3.35, 6.9, 0.24, 0.2, ivory);
   if (home) {
-    board(0,2.91,3.37,1.72,0.16,0.16,ivory);
-    board(0,2.17,3.38,0.86,0.66,0.08,glass);
-    board(0.42,1.33,3.48,0.14,0.14,0.15,C.yellow);
-    board(4,0.34,4.4,0.15,0.66,0.15,C.wood);
-    board(4,1,4.82,0.45,0.075,0.05,C.ink);
+    board(0, 2.91, 3.37, 1.72, 0.16, 0.16, ivory);
+    board(0, 2.17, 3.38, 0.86, 0.66, 0.08, glass);
+    board(0.42, 1.33, 3.48, 0.14, 0.14, 0.15, C.yellow);
+    board(4, 0.34, 4.4, 0.15, 0.66, 0.15, C.wood);
+    board(4, 1, 4.82, 0.45, 0.075, 0.05, C.ink);
     if (number % 3 === 2 && number >= 7) {
-      for (const x of [-1.45,-0.73,0,0.73,1.45]) board(x,4.36,4.42,0.08,0.6,0.08,ivory);
-      board(0,4.65,4.42,3.08,0.09,0.1,accent);
+      for (const x of [-1.45, -0.73, 0, 0.73, 1.45]) board(x, 4.36, 4.42, 0.08, 0.6, 0.08, ivory);
+      board(0, 4.65, 4.42, 3.08, 0.09, 0.1, accent);
     }
   }
   if (roof.visible) {
-    const rise = 2.6 * roof.scale.y, span = 4.25 * roof.scale.x;
+    const rise = 2.6 * roof.scale.y,
+      span = 4.25 * roof.scale.x;
     const depth = 7.5 * roof.scale.z;
-    for (const side of [-1,1]) {
-      const slope = -side*Math.atan2(rise,span);
-      for (const end of [-1,1])
-        board(side*span/2,5.7+rise/2,end*(depth/2+0.04),Math.hypot(span,rise)+0.15,0.17,0.19,ivory,slope);
-      for (let i=1;i<6;i++)
-        board(side*span*i/6,5.72+rise*(1-i/6),0,0.11,0.072,depth,roof.material.color.clone().multiplyScalar(0.82).getHex(),slope);
-      board(side*span,5.67,0,0.18,0.19,depth+0.12,ivory);
+    for (const side of [-1, 1]) {
+      const slope = -side * Math.atan2(rise, span);
+      for (const end of [-1, 1])
+        board(
+          (side * span) / 2,
+          5.7 + rise / 2,
+          end * (depth / 2 + 0.04),
+          Math.hypot(span, rise) + 0.15,
+          0.17,
+          0.19,
+          ivory,
+          slope,
+        );
+      for (let i = 1; i < 6; i++)
+        board(
+          (side * span * i) / 6,
+          5.72 + rise * (1 - i / 6),
+          0,
+          0.11,
+          0.072,
+          depth,
+          roof.material.color.clone().multiplyScalar(0.82).getHex(),
+          slope,
+        );
+      board(side * span, 5.67, 0, 0.18, 0.19, depth + 0.12, ivory);
     }
-    board(0,5.74+rise,0,0.25,0.19,depth+0.29,accent);
+    board(0, 5.74 + rise, 0, 0.25, 0.19, depth + 0.29, accent);
     if (home && rise > 2.2) {
-      for (const end of [-1,1]) {
-        board(0,6.62,end*3.8,1.3,1.16,0.14,ivory);
-        panes.push([0,6.62,end*3.9,1.08,0.94,0.07,glass,0]);
-        board(0,6.62,end*3.96,0.08,0.94,0.07,ivory);
+      for (const end of [-1, 1]) {
+        board(0, 6.62, end * 3.8, 1.3, 1.16, 0.14, ivory);
+        panes.push([0, 6.62, end * 3.9, 1.08, 0.94, 0.07, glass, 0]);
+        board(0, 6.62, end * 3.96, 0.08, 0.94, 0.07, ivory);
       }
     }
   }
   for (const parts of [trim, panes]) {
     const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat(0xffffff), parts.length);
     const dummy = new THREE.Object3D();
-    parts.forEach(([x,y,z,w,h,d,color,roll],i)=>{
-      dummy.position.set(x,y,z);
-      dummy.scale.set(w,h,d);
-      dummy.rotation.z=roll;
+    parts.forEach(([x, y, z, w, h, d, color, roll], i) => {
+      dummy.position.set(x, y, z);
+      dummy.scale.set(w, h, d);
+      dummy.rotation.z = roll;
       dummy.updateMatrix();
-      batch.setMatrixAt(i,dummy.matrix);
-      batch.setColorAt(i,new THREE.Color(color));
+      batch.setMatrixAt(i, dummy.matrix);
+      batch.setColorAt(i, new THREE.Color(color));
     });
     batch.userData.window = parts === panes;
     batch.receiveShadow = true;
@@ -784,18 +876,18 @@ function makeDetails() {
 
   residents.forEach((r) => {
     r.userData.legs = [];
-    for (const side of [-1,1]) {
+    for (const side of [-1, 1]) {
       const arm = new THREE.Group();
-      arm.position.set(side*0.5,1.57,0);
-      ellipsoid(arm,[0.17,0.34,0.17],[side*0.08,-0.2,0],r.children[0].material.color);
-      ellipsoid(arm,[0.14,0.15,0.14],[side*0.12,-0.5,0.04],r.userData.skin);
+      arm.position.set(side * 0.5, 1.57, 0);
+      ellipsoid(arm, [0.17, 0.34, 0.17], [side * 0.08, -0.2, 0], r.children[0].material.color);
+      ellipsoid(arm, [0.14, 0.15, 0.14], [side * 0.12, -0.5, 0.04], r.userData.skin);
       r.add(arm);
-      if(side===1) r.userData.arm=arm;
-      else r.userData.leftArm=arm;
+      if (side === 1) r.userData.arm = arm;
+      else r.userData.leftArm = arm;
       const leg = new THREE.Group();
       leg.position.set(side * 0.23, 0.7, 0);
-      ellipsoid(leg,[0.15,0.38,0.15],[0,-0.2,0],0x65776c);
-      ellipsoid(leg,[0.17,0.13,0.24],[0,-0.54,0.07],0x685044);
+      ellipsoid(leg, [0.15, 0.38, 0.15], [0, -0.2, 0], 0x65776c);
+      ellipsoid(leg, [0.17, 0.13, 0.24], [0, -0.54, 0.07], 0x685044);
       r.add(leg);
       r.userData.legs.push(leg);
     }
@@ -841,6 +933,7 @@ function makeWeather() {
   );
   scene.add(rippleMesh);
 }
+const rainHeights = [];
 function updateWeather(dt) {
   weatherTimer -= dt;
   if (weatherTimer <= 0) {
@@ -850,14 +943,17 @@ function updateWeather(dt) {
   rainPoints.material.opacity = rain * 0.7;
   petalPoints.material.opacity = rain ? 0.1 : 0.7;
   rippleMesh.visible = !!rain;
+  // Weather state, grip and timers run even when no particles need drawing.
+  rainPoints.visible = !!rain;
+
   const a = rainPoints.geometry.attributes.position;
-  for (let i = 0; i < a.count; i++) {
+  for (let i = 0; rain && i < Math.min(a.count, rainPoints.geometry.drawRange.count); i++) {
     let y = a.getY(i) - dt * 12;
-    const ground = terrainHeight(a.getX(i), a.getZ(i));
+    const ground = (rainHeights[i] ??= terrainHeight(a.getX(i), a.getZ(i)));
     if (y < ground) y = ground + 30;
     a.setY(i, y);
   }
-  a.needsUpdate = true;
+  if (rain) a.needsUpdate = true;
   const b = petalPoints.geometry.attributes.position;
   for (let i = 0; i < b.count; i++) {
     const x = ((b.getX(i) - WORLD.x + dt * 0.7 + 120) % 240) - 120 + WORLD.x,
@@ -865,6 +961,7 @@ function updateWeather(dt) {
     b.setXYZ(i, x, b.getY(i) < ground ? ground + 15 : b.getY(i) - dt * 0.4, b.getZ(i));
   }
   b.needsUpdate = true;
+  if (!rain) return;
   for (let i = 0; i < 28; i++) {
     const k = (simTime * 0.5 + i * 0.13) % 1;
     tempDummy.position.set(-25 + (i % 7) * 8, 0.065, 17 + Math.floor(i / 7) * 5);
@@ -877,21 +974,24 @@ function updateWeather(dt) {
 }
 function updateNature(dt) {
   for (const resident of residents) {
-    const {phase, walker, canopy, eyes, smile, leftArm, face, waveUntil} = resident.userData;
-    const nearby = planarDistance(resident.position, car.position)<10;
-    const chatting = nearby && !walker && Math.abs(speed)<1;
+    const { phase, walker, canopy, eyes, smile, leftArm, face, waveUntil } = resident.userData;
+    const nearby = planarDistance(resident.position, car.position) < 10;
+    const chatting = nearby && !walker && Math.abs(speed) < 1;
     const t = simTime + phase;
     if (!walker && nearby) {
-      const angle = Math.atan2(car.position.x-resident.position.x,car.position.z-resident.position.z);
-      const delta = angle-resident.rotation.y;
-      resident.rotation.y += Math.atan2(Math.sin(delta),Math.cos(delta)) * (1-Math.exp(-3*dt));
+      const angle = Math.atan2(
+        car.position.x - resident.position.x,
+        car.position.z - resident.position.z,
+      );
+      const delta = angle - resident.rotation.y;
+      resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-3 * dt));
     }
     canopy.visible = !!rain;
-    leftArm.rotation.x = rain ? -0.4 : walker ? Math.sin(t*5)*0.32 : -0.12;
-    face.rotation.x = chatting ? 0.1*Math.sin(t*4) : 0;
-    face.rotation.z = waveUntil>simTime ? 0.16 : Math.sin(t*1.3)*0.036;
-    smile.scale.y = chatting ? 1 + Math.sin(t*9)*0.38 : 1;
-    for(const eye of eyes)eye.scale.y = t%3.38<0.12 ? 0.012 : 0.085;
+    leftArm.rotation.x = rain ? -0.4 : walker ? Math.sin(t * 5) * 0.32 : -0.12;
+    face.rotation.x = chatting ? 0.1 * Math.sin(t * 4) : 0;
+    face.rotation.z = waveUntil > simTime ? 0.16 : Math.sin(t * 1.3) * 0.036;
+    smile.scale.y = chatting ? 1 + Math.sin(t * 9) * 0.38 : 1;
+    for (const eye of eyes) eye.scale.y = t % 3.38 < 0.12 ? 0.012 : 0.085;
   }
   birds.forEach((b, i) => {
     if (Math.hypot(b.position.x - car.position.x, b.position.z - car.position.z) < 6)

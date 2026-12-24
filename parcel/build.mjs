@@ -21,6 +21,7 @@ const license = await readFile(path.join(threeDir, 'LICENSE'), 'utf8');
 const read = (name) => readFile(path.join(root, 'parcel', name), 'utf8');
 const parts = [
   'world',
+  'spatial',
   'graphics',
   'districts',
   'fleet',

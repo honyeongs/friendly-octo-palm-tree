@@ -138,6 +138,7 @@ function addEvents() {
     if (e.code === 'KeyH') tone('horn');
     if (e.code === 'KeyC') {
       iso = !iso;
+      persist();
       notify(iso ? '아이소메트릭 카메라' : '추적 카메라');
     }
   });
@@ -147,6 +148,7 @@ function addEvents() {
     if (running && !paused) setModal('pause');
   });
   addEventListener('resize', () => {
+    frameRequested = true;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
@@ -156,7 +158,7 @@ function addEvents() {
   $('#pauseBtn').onclick = togglePause;
   $('#mapBtn').onclick = toggleMap;
   $('#cameraBtn').onclick = () => {
-    if (running && !paused) {
+    if (running && !paused && !mapOpen) {
       iso = !iso;
       persist();
     }
@@ -192,6 +194,7 @@ function addEvents() {
   $('#gameOverRestart').onclick = restartDrive;
   $('#gameOverTitle').onclick = () => {
     resetCrash();
+    spawnOrders();
     $('#titleBtn').onclick();
     $('#start').textContent = '배달 시작하기';
   };
@@ -227,6 +230,7 @@ function addEvents() {
   $('#titleBtn').onclick = () => {
     persist();
     running = false;
+    speed = steer = 0;
     setModal(null);
     $('#hud').classList.add('hidden');
     $('#title').classList.remove('hidden');
@@ -242,7 +246,16 @@ function addEvents() {
       notify('우체국 앞 정차 구역에서 E를 눌러 차고에 들어가세요');
     }
   };
-  $('#garageClose').onclick = () => setModal(null);
+  $('#garageClose').onclick = () => {
+    if (selectedId === 'garage') {
+      selectedId = null;
+      routeTarget = '';
+      updateMarker();
+      updateNavigation();
+      persist();
+    }
+    setModal(null);
+  };
   $('#letterNext').onclick = () => setModal(null);
   $('.mapClose').onclick = toggleMap;
   $('#volume').oninput = (e) => {
@@ -330,6 +343,8 @@ function togglePause() {
     toggleMap();
     return;
   }
+  if (paused && !$('#fuelStation').classList.contains('hidden')) return $('#fuelClose').click();
+  if (paused && !$('#garage').classList.contains('hidden')) return $('#garageClose').click();
   setModal(paused ? null : 'pause');
 }
 function toggleMap() {
@@ -341,6 +356,7 @@ function toggleMap() {
   if (mapOpen) {
     updateNavigation();
     if (!routePoints.length) drawMap();
+    $('.mapClose').focus({ preventScroll: true });
   }
 }
 function garageStock() {
@@ -371,7 +387,7 @@ function garageStock() {
   ];
 }
 function openGarage() {
-  if($('#garage').classList.contains('hidden'))$('#garageScroll').scrollTop=0;
+  if ($('#garage').classList.contains('hidden')) $('#garageScroll').scrollTop = 0;
   $('#garageItems').innerHTML = garageStock()
     .map(([k, a, b, c, owned]) => {
       const swap = k === 'paint' && owned;
@@ -480,9 +496,20 @@ function setModal(id) {
     $('#' + x).classList.toggle('hidden', x !== id);
     $('#' + x).inert = x !== id;
   });
+  frameRequested = true;
   paused = !!id;
   keys = {};
   $('#hud').inert = !!id || !running;
+  if (id && !$('#' + id).contains(document.activeElement)) {
+    const focus = {
+      garage: '#garageClose',
+      pause: '#resume',
+      letter: '#letterNext',
+      fuelStation: '#fuelClose',
+      gameOver: '#gameOverRestart',
+    }[id];
+    if (focus) $(focus).focus({ preventScroll: true });
+  } else if (!id && running) renderer.domElement.focus({ preventScroll: true });
   if (id) {
     mapOpen = false;
     $('#map').classList.add('hidden');
@@ -490,6 +517,7 @@ function setModal(id) {
   syncAudio();
 }
 function setQuality() {
+  frameRequested = true;
   const ratio = Math.min(
     devicePixelRatio,
     save.quality === 'high' ? 1.5 : save.quality === 'medium' ? 1.1 : 0.75,

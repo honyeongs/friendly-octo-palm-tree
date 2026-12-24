@@ -13,7 +13,8 @@ function updateCamera(dt) {
     camera.lookAt(0, 0, 2);
     return;
   }
-  scene.updateMatrixWorld(true);
+  // Only obstacle transforms are needed for the ray tests. Rendering updates the rest.
+  for (const obstacle of cameraObstacles) obstacle.updateWorldMatrix(true, true);
   cameraHeading +=
     Math.atan2(Math.sin(yaw - cameraHeading), Math.cos(yaw - cameraHeading)) *
     (1 - Math.exp(-3 * dt));
@@ -82,7 +83,7 @@ function updateCamera(dt) {
     cameraRay.set(origin, ray.normalize());
     cameraRay.near = 0.05;
     cameraRay.far = camera.position.distanceTo(origin);
-    for (const hit of cameraRay.intersectObjects(cameraObstacles, true)) {
+    for (const hit of cameraIntersections()) {
       if (hit.object.isMesh) occluded.add(hit.object);
     }
   }
@@ -198,9 +199,7 @@ function safeCameraPosition(focus, desired) {
     cameraRay.set(focus, delta.clone().normalize());
     cameraRay.far = length + 0.6;
     cameraRay.near = 0.05;
-    const hit = cameraRay
-      .intersectObjects(cameraObstacles, true)
-      .find((h) => h.object.isMesh && h.object.visible);
+    const hit = cameraIntersections().find((h) => h.object.isMesh && h.object.visible);
     return hit
       ? focus.clone().addScaledVector(delta.normalize(), Math.max(0.15, hit.distance - 0.65))
       : q.clone();
@@ -219,12 +218,7 @@ function safeCameraPosition(focus, desired) {
       cameraRay.set(origin, delta.clone().normalize());
       cameraRay.near = 0.05;
       cameraRay.far = delta.length() + 0.5;
-      if (
-        cameraRay
-          .intersectObjects(cameraObstacles, true)
-          .some((h) => h.object.isMesh && h.object.visible)
-      )
-        return false;
+      if (cameraIntersections().some((h) => h.object.isMesh && h.object.visible)) return false;
     }
     return true;
   };
@@ -325,15 +319,11 @@ function findRoadRoute(start, target) {
     previous = Array(nodes.length).fill(-1),
     visited = new Set();
   distances[a] = 0;
-  for (let step = 0; step < nodes.length; step++) {
-    let current = -1,
-      best = Infinity;
-    for (let i = 0; i < nodes.length; i++)
-      if (!visited.has(i) && distances[i] < best) {
-        best = distances[i];
-        current = i;
-      }
-    if (current < 0) break;
+  const frontier = new RoadFrontier();
+  frontier.offer(a, 0);
+  while (frontier.nodes.length) {
+    const { i: current, d: best } = frontier.take();
+    if (visited.has(current) || best !== distances[current]) continue;
     if (current === b) break;
     visited.add(current);
     for (const [j, d] of nodes[current].edges) {
@@ -350,6 +340,7 @@ function findRoadRoute(start, target) {
       if (clear && best + d < distances[j]) {
         distances[j] = best + d;
         previous[j] = current;
+        frontier.offer(j, distances[j]);
       }
     }
   }
@@ -379,6 +370,7 @@ function showRoute() {
   if (routeMesh) {
     scene.remove(routeMesh);
     routeMesh.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
       o.geometry?.dispose();
       if (o.material)
         (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());

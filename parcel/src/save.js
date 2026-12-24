@@ -53,7 +53,7 @@ function normaliseSave(input) {
     .flatMap((o, i) => {
       if (o.main && (main.has(o.mainIndex) || !pendingStory(n).includes(o.mainIndex))) return [];
       if (o.main) main.add(o.mainIndex);
-      let id = Number.isSafeInteger(o.id) && o.id > 0 ? o.id : i + 1;
+      let id = Number.isSafeInteger(o.id) && o.id > 0 && o.id < 1e12 ? o.id : i + 1;
       while (unique.has(id)) id++;
       unique.add(id);
       const safe = {
@@ -126,6 +126,11 @@ function applySave() {
   car.rotation.y = yaw;
   speed = 0;
   steer = 0;
+  serviceId = null;
+  stopTimer = 0;
+  nearSpot = null;
+  routeTarget = '';
+  cameraLift = 0;
   gameTime = save.gameTime;
   iso = save.iso;
   selectedId = save.selectedId;
@@ -211,6 +216,7 @@ async function importSave(event) {
     if (!confirm('저장 파일의 진행으로 현재 배달을 바꿀까요?')) return;
     save = normaliseSave(data);
     applySave();
+    renderJournal();
     navCache.clear();
     spawnOrders();
     updateMarker();

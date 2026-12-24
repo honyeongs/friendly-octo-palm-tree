@@ -8,7 +8,9 @@ const runtimeURL = URL.createObjectURL(
     { type: 'text/javascript' },
   ),
 );
-const { THREE, EffectComposer, RenderPass, UnrealBloomPass } = await import(runtimeURL);
+const { THREE, mergeGeometries, EffectComposer, RenderPass, UnrealBloomPass } = await import(
+  runtimeURL
+);
 URL.revokeObjectURL(runtimeURL);
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
@@ -188,6 +190,8 @@ function init() {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.5, 0.9));
   clock = new THREE.Clock();
   makeWorld();
+  batchScenery();
+  buildSpatialIndex();
   makeCar();
   makeMarker();
   setupExpandedHUD();
@@ -207,7 +211,7 @@ function updateWorld(dt, t) {
   const oldTime = gameTime;
   gameTime = (gameTime + dt / 480) % 1;
   if (dt > 0 && gameTime < oldTime) nextDay();
-  else if(isNightShift(oldTime)!==isNightShift(gameTime))spawnOrders();
+  else if (isNightShift(oldTime) !== isNightShift(gameTime)) spawnOrders();
   orders.forEach((o) => {
     if (o.state === 'cargo') o.age += dt;
   });
@@ -288,11 +292,11 @@ function updateWorld(dt, t) {
     const mins = Math.floor(gameTime * 1440);
     $('#clock').textContent =
       String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0');
-    $('#speedValue').textContent=(speed<-.12?'R · ':'')+Math.round(Math.abs(speed)*3.6)+' km/h';
+    $('#speedValue').textContent =
+      (speed < -0.12 ? 'R · ' : '') + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     refreshContracts();
     updateNavigation();
   }
-
 }
 
 function stepGameplay(dt, input = null) {
@@ -300,23 +304,28 @@ function stepGameplay(dt, input = null) {
   updateDrive(dt, input);
   if (!paused) updateWorld(dt);
 }
+let frameRequested = true;
 function animate() {
   requestAnimationFrame(animate);
   const elapsed = clock.getDelta(),
     dt = Math.min(0.05, elapsed);
   if (document.hidden) return;
   if (running && !paused && !mapOpen && !releaseTestDriving) {
-    stepGameplay(dt);
+    const seconds = Math.min(elapsed, 0.12);
+    const steps = Math.max(1, Math.ceil(seconds / 0.025));
+    for (let i = 0; i < steps; i++) stepGameplay(seconds / steps);
   } else if (!running) {
     simTime += dt;
     updateWorld(0);
   }
   // The accelerated test driver advances camera samples itself, outside the display loop.
   if (releaseTestDriving) return;
+  if (running && (paused || mapOpen) && !frameRequested) return;
+  frameRequested = false;
   updateCamera(dt);
   if (save.quality === 'low') renderer.render(scene, camera);
   else composer.render();
-  if (running && !paused && elapsed < 0.25) {
+  if (running && !paused && !mapOpen && elapsed < 1) {
     frameCount++;
     frameTime += elapsed;
     if (frameTime >= 8) {

@@ -45,7 +45,7 @@ function driveRouteCheck(from, to, chapter) {
   speed = 0;
   steer = 0;
   keys = {};
-  placeOnGround(car,from.x,from.z);
+  placeOnGround(car, from.x, from.z);
   const route = findRoadRoute(car.position, to);
   if (route.length < 2) throw Error('경로 없음 ' + JSON.stringify(to));
   const goal = new THREE.Vector3(to.x, terrainHeight(to.x, to.z), to.z);
@@ -257,12 +257,19 @@ function runChecks() {
     orders = [];
     spawnOrders();
     for (let i = 0; i < 8; i++) {
-      const o = orders.find((v) => !v.main && v.state === 'new' && v.slots===1 && v.kind!=='tour' && !orders.some(held=>held.state==='cargo'&&deliveryStop(held)===v.from));
-      if(!o)throw Error('수령 전용 장소 부족 '+i);
+      const o = orders.find(
+        (v) =>
+          !v.main &&
+          v.state === 'new' &&
+          v.slots === 1 &&
+          v.kind !== 'tour' &&
+          !orders.some((held) => held.state === 'cargo' && deliveryStop(held) === v.from),
+      );
+      if (!o) throw Error('수령 전용 장소 부족 ' + i);
       accept(o.id);
       at(o.from);
       waitService();
-      if(cargoSlots()!==i+1)throw Error('적재 '+i+' '+cargoSlots());
+      if (cargoSlots() !== i + 1) throw Error('적재 ' + i + ' ' + cargoSlots());
     }
     const ok = normaliseSave(savePayload()).orders.filter((o) => o.state === 'cargo').length === 8;
     const active = orders.find((o) => o.state === 'cargo');
@@ -297,78 +304,183 @@ function runChecks() {
     );
   });
   fresh();
-  check('급행·신선·파손·대형 운송료와 두 칸 적재',()=>{
-    const q=(kind,age=0,damaged=false)=>extraPay({kind,age,damaged});
-    const big=configureContract({item:goods[9],state:'cargo'});
-    orders=[big];
-    return cargoSlots()===2&&!fitsParcel(big)&&q('bulk')===16&&q('fresh',90)===10&&q('fresh',91)===0&&q('express',60)===18&&q('fragile',1,true)===0&&q('fragile')===14;
+  check('급행·신선·파손·대형 운송료와 두 칸 적재', () => {
+    const q = (kind, age = 0, damaged = false) => extraPay({ kind, age, damaged });
+    const big = configureContract({ item: goods[9], state: 'cargo' });
+    orders = [big];
+    return (
+      cargoSlots() === 2 &&
+      !fitsParcel(big) &&
+      q('bulk') === 16 &&
+      q('fresh', 90) === 10 &&
+      q('fresh', 91) === 0 &&
+      q('express', 60) === 18 &&
+      q('fragile', 1, true) === 0 &&
+      q('fragile') === 14
+    );
   });
   fresh();
-  check('축제 순서 선택·저장 복구·낮과 밤 주문 교체',()=>{
-    save=normaliseSave({...save,mainDone:9});orders=[];gameTime=.78;spawnOrders();
-    const o=orders.find(x=>x.mainIndex===11);
-    accept(o.id);at(o.from);waitService();at(o.to);waitService();
-    const restored=normaliseSave(savePayload());
-    const ok=festival.length===35&&pendingStory(restored).join(',')==='9,10'&&orders.some(x=>x.kind==='night');
-    gameTime=.3;spawnOrders();return ok&&!orders.some(x=>x.kind==='night');
+  check('축제 순서 선택·저장 복구·낮과 밤 주문 교체', () => {
+    save = normaliseSave({ ...save, mainDone: 9 });
+    orders = [];
+    gameTime = 0.78;
+    spawnOrders();
+    const o = orders.find((x) => x.mainIndex === 11);
+    accept(o.id);
+    at(o.from);
+    waitService();
+    at(o.to);
+    waitService();
+    const restored = normaliseSave(savePayload());
+    const ok =
+      festival.length === 35 &&
+      pendingStory(restored).join(',') === '9,10' &&
+      orders.some((x) => x.kind === 'night');
+    gameTime = 0.3;
+    spawnOrders();
+    return ok && !orders.some((x) => x.kind === 'night');
   });
   fresh();
-  check('경유지 수령·저장·최종 배달',()=>{
-    const o=configureContract({id:nextOrderId++,from:'post',to:'meadow',item:goods[10],state:'cargo',age:0,tip:28,person:6});
-    orders=[o];selectedId=o.id;
-    if(activeTarget().id!=='bakery')return false;
-    at('bakery');waitService();
-    if(!normaliseSave(savePayload()).orders[0]?.visited||activeTarget().id!=='meadow')return false;
-    at('meadow');waitService();return !orders.includes(o)&&save.regularDone===1;
+  check('경유지 수령·저장·최종 배달', () => {
+    const o = configureContract({
+      id: nextOrderId++,
+      from: 'post',
+      to: 'meadow',
+      item: goods[10],
+      state: 'cargo',
+      age: 0,
+      tip: 28,
+      person: 6,
+    });
+    orders = [o];
+    selectedId = o.id;
+    if (activeTarget().id !== 'bakery') return false;
+    at('bakery');
+    waitService();
+    if (!normaliseSave(savePayload()).orders[0]?.visited || activeTarget().id !== 'meadow')
+      return false;
+    at('meadow');
+    waitService();
+    return !orders.includes(o) && save.regularDone === 1;
   });
   fresh();
-  check('차고 구매·무료 재탑승·차종별 가속과 등판 성능',()=>{
-    at('post');save.coins=260;openGarage();
-    const profile=(vehicle)=>driveProfile('road',8,0,.16,{...save,vehicle});
-    const base=profile('van'),mini=profile('mini'),truck=profile('truck');
-    const ok=selectVehicle('mini')&&carVisual.getObjectByName('miniBody').visible&&selectVehicle('truck')&&normaliseSave(savePayload()).vehicle==='truck'&&selectVehicle('van')&&save.coins===0&&carVisual.userData.vanCab.every(m=>m.visible);
+  check('차고 구매·무료 재탑승·차종별 가속과 등판 성능', () => {
+    at('post');
+    save.coins = 260;
+    openGarage();
+    const profile = (vehicle) => driveProfile('road', 8, 0, 0.16, { ...save, vehicle });
+    const base = profile('van'),
+      mini = profile('mini'),
+      truck = profile('truck');
+    const ok =
+      selectVehicle('mini') &&
+      carVisual.getObjectByName('miniBody').visible &&
+      selectVehicle('truck') &&
+      normaliseSave(savePayload()).vehicle === 'truck' &&
+      selectVehicle('van') &&
+      save.coins === 0 &&
+      carVisual.userData.vanCab.every((m) => m.visible);
     setModal(null);
-    return ok&&mini.braking>base.braking&&truck.limit>base.limit&&!selectVehicle('truck');
+    return ok && mini.braking > base.braking && truck.limit > base.limit && !selectVehicle('truck');
   });
   fresh();
-  check('새 지역 6곳 양방향 주문·정차 지점',()=>scene.userData.outerDistrictIds.length===6&&scene.userData.outerDistrictIds.every(id=>zoneMarkers.has(id)&&regularTemplates.some(p=>p[0]===id)&&regularTemplates.some(p=>p[1]===id)));
-  check('연료·제동·접지·우체국 2단계와 무상 색상 변경',()=>{
-    at('post');save.coins=2000;openGarage();
-    const before=driveProfile('dirt',3,1,.1,save);
-    for(const id of ['tank','economy','tires','brakes','officeLevel','officeLevel','paint'])if(!buy(id))throw Error(id);
-    const after=driveProfile('dirt',3,1,.1,save),left=save.coins;
-    const ok=buy('paint')&&save.paint==='mint'&&save.coins===left&&!buy('officeLevel')&&tankSize()===85&&save.fuel===60&&after.braking>before.braking&&after.grip>before.grip&&Math.abs(after.fuel/before.fuel-.8)<.001&&!!spot('post').group.getObjectByName('officeClockTower');
+  check(
+    '새 지역 6곳 양방향 주문·정차 지점',
+    () =>
+      scene.userData.outerDistrictIds.length === 6 &&
+      scene.userData.outerDistrictIds.every(
+        (id) =>
+          zoneMarkers.has(id) &&
+          regularTemplates.some((p) => p[0] === id) &&
+          regularTemplates.some((p) => p[1] === id),
+      ),
+  );
+  check('연료·제동·접지·우체국 2단계와 무상 색상 변경', () => {
+    at('post');
+    save.coins = 2000;
+    openGarage();
+    const before = driveProfile('dirt', 3, 1, 0.1, save);
+    for (const id of ['tank', 'economy', 'tires', 'brakes', 'officeLevel', 'officeLevel', 'paint'])
+      if (!buy(id)) throw Error(id);
+    const after = driveProfile('dirt', 3, 1, 0.1, save),
+      left = save.coins;
+    const ok =
+      buy('paint') &&
+      save.paint === 'mint' &&
+      save.coins === left &&
+      !buy('officeLevel') &&
+      tankSize() === 85 &&
+      save.fuel === 60 &&
+      after.braking > before.braking &&
+      after.grip > before.grip &&
+      Math.abs(after.fuel / before.fuel - 0.8) < 0.001 &&
+      !!spot('post').group.getObjectByName('officeClockTower');
     setModal(null);
-    save.chapter=2;at('fuel');
-    const filled=openFuelStation()&&refuel(tankSize())&&save.fuel===85&&save.coins===left-50;
+    save.chapter = 2;
+    at('fuel');
+    const filled =
+      openFuelStation() && refuel(tankSize()) && save.fuel === 85 && save.coins === left - 50;
     setModal(null);
-    const state=normaliseSave(savePayload());
+    const state = normaliseSave(savePayload());
     endDrive('fuel');
-    const kept=save.tank&&save.fuel===85&&save.coins===0&&save.officeLevel===2&&save.hasPeach&&save.economy&&!save.regularDone;
+    const kept =
+      save.tank &&
+      save.fuel === 85 &&
+      save.coins === 0 &&
+      save.officeLevel === 2 &&
+      save.hasPeach &&
+      save.economy &&
+      !save.regularDone;
     resetCrash();
-    return ok&&filled&&kept&&state.fuel===85&&state.officeLevel===2;
-  });
-  fresh();applyCosmetics();
-  check('친밀도와 평판·발견·도장 기록 및 이전 저장 호환',()=>{
-    save=normaliseSave({mainDone:5,regularDone:1,paint:'peach',version:3,orders:[]});
-    if(save.friends.length!==people.length||!save.hasPeach||tankSize()!==60||save.officeLevel!==0||spot('post').group.getObjectByName('officeClockTower'))return false;
-    at('post'); visitPlace(nearSpot);visitPlace(nearSpot);
-    let earned;
-    for(let i=0;i<5;i++)earned=recordDelivery({person:1,to:'home1',kind:'fragile'},3,14);
-    const copy=normaliseSave(savePayload());
-    setModal('pause');
-    const ok=copy.explored.length===1&&copy.friends[1]===5&&copy.precise===5&&copy.intact===5&&earned.tip===5&&$('#journal').textContent.includes('금손 기사');
-    setModal(null);return ok;
+    return ok && filled && kept && state.fuel === 85 && state.officeLevel === 2;
   });
   fresh();
-  check('엔딩 후 섬 일주 중복 방지·저장 복귀·반복 보상',()=>{
-    save=normaliseSave({mainDone:15,orders:[]});orders=[];spawnOrders();
-    const ids=scene.userData.outerDistrictIds;
-    for(const id of [ids[0],...ids.slice(0,5)]) recordDelivery({to:id,person:3},0,0);
-    save=normaliseSave(savePayload());
-    if(save.stamps.length!==5||save.rounds!==0)return false;
-    const finale=recordDelivery({to:ids[5],person:3},0,0);
-    return finale.round&&finale.tip>=120&&save.rounds===1&&!save.stamps.length&&tourOffer(regularTemplates)===undefined;
+  applyCosmetics();
+  check('친밀도와 평판·발견·도장 기록 및 이전 저장 호환', () => {
+    save = normaliseSave({ mainDone: 5, regularDone: 1, paint: 'peach', version: 3, orders: [] });
+    if (
+      save.friends.length !== people.length ||
+      !save.hasPeach ||
+      tankSize() !== 60 ||
+      save.officeLevel !== 0 ||
+      spot('post').group.getObjectByName('officeClockTower')
+    )
+      return false;
+    at('post');
+    visitPlace(nearSpot);
+    visitPlace(nearSpot);
+    let earned;
+    for (let i = 0; i < 5; i++)
+      earned = recordDelivery({ person: 1, to: 'home1', kind: 'fragile' }, 3, 14);
+    const copy = normaliseSave(savePayload());
+    setModal('pause');
+    const ok =
+      copy.explored.length === 1 &&
+      copy.friends[1] === 5 &&
+      copy.precise === 5 &&
+      copy.intact === 5 &&
+      earned.tip === 5 &&
+      $('#journal').textContent.includes('금손 기사');
+    setModal(null);
+    return ok;
+  });
+  fresh();
+  check('엔딩 후 섬 일주 중복 방지·저장 복귀·반복 보상', () => {
+    save = normaliseSave({ mainDone: 15, orders: [] });
+    orders = [];
+    spawnOrders();
+    const ids = scene.userData.outerDistrictIds;
+    for (const id of [ids[0], ...ids.slice(0, 5)]) recordDelivery({ to: id, person: 3 }, 0, 0);
+    save = normaliseSave(savePayload());
+    if (save.stamps.length !== 5 || save.rounds !== 0) return false;
+    const finale = recordDelivery({ to: ids[5], person: 3 }, 0, 0);
+    return (
+      finale.round &&
+      finale.tip >= 120 &&
+      save.rounds === 1 &&
+      !save.stamps.length &&
+      tourOffer(regularTemplates) === undefined
+    );
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
@@ -404,36 +516,74 @@ function runChecks() {
   setModal(null);
   orders = [];
   spawnOrders();
-  check('공원 물줄기·해안 모래·풀숲 및 빗물 표현',()=>{
-    const previous=rain;rain=1;updateTownWater();
-    const ok=scene.userData.jets.count===48&&scene.userData.puddles.visible&&scene.userData.verge.count>250;
-    rain=previous;updateTownWater();return ok;
+  check('공원 물줄기·해안 모래·풀숲 및 빗물 표현', () => {
+    const previous = rain;
+    rain = 1;
+    updateTownWater();
+    const ok =
+      scene.userData.jets.count === 48 &&
+      scene.userData.puddles.visible &&
+      scene.userData.verge.count > 250;
+    rain = previous;
+    updateTownWater();
+    return ok;
   });
-  check('노면 분류 및 비포장 추가 연료',()=>{
-    const dirt=[{x:54,z:-81,y:12},{x:52,z:-82,y:12}];
-    return surfaceAt(8,8)==='road'&&surfaceAt(53,-82)==='dirt'&&surfaceAt(-70,-5)==='grass'
-      &&forecastFuel(dirt)>planarDistance(...dirt)*FUEL_PER_METRE;
+  check('노면 분류 및 비포장 추가 연료', () => {
+    const dirt = [
+      { x: 54, z: -81, y: 12 },
+      { x: 52, z: -82, y: 12 },
+    ];
+    return (
+      surfaceAt(8, 8) === 'road' &&
+      surfaceAt(53, -82) === 'dirt' &&
+      surfaceAt(-70, -5) === 'grass' &&
+      forecastFuel(dirt) > planarDistance(...dirt) * FUEL_PER_METRE
+    );
   });
-  check('빗길 제동 거리와 화물 중량',()=>{
-    const prev=orders,wet=rain;let result;
-    try{
-      function trial(weight,water,stop){
-        orders=weight?[{state:'cargo',slots:weight,to:'home1'}]:[];
-        rain=water;speed=stop?5:0;yaw=Math.PI;steer=0;placeOnGround(car,61,-42);
-        for(let i=0;i<6;i++)updateDrive(.03,{turn:0,throttle:stop?0:1,brake:stop});
+  check('빗길 제동 거리와 화물 중량', () => {
+    const prev = orders,
+      wet = rain;
+    let result;
+    try {
+      function trial(weight, water, stop) {
+        orders = weight ? [{ state: 'cargo', slots: weight, to: 'home1' }] : [];
+        rain = water;
+        speed = stop ? 5 : 0;
+        yaw = Math.PI;
+        steer = 0;
+        placeOnGround(car, 61, -42);
+        for (let i = 0; i < 6; i++)
+          updateDrive(0.03, { turn: 0, throttle: stop ? 0 : 1, brake: stop });
         return Math.abs(speed);
       }
-      result=trial(3,0,false)<trial(0,0,false)&&trial(0,1,true)>trial(0,0,true);
-    }finally{orders=prev;rain=wet;}
+      result = trial(3, 0, false) < trial(0, 0, false) && trial(0, 1, true) > trial(0, 0, true);
+    } finally {
+      orders = prev;
+      rain = wet;
+    }
     return result;
   });
-  check('다음 회전·정차·유턴 안내 및 계기판',()=>routeCue(.7,18)==='왼쪽으로'&&routeCue(-.7,18)==='오른쪽으로'&&routeCue(Math.PI,30).includes('유턴')&&routeCue(0,2).includes('정차')&&!!$('#speedValue'));
-  check('지역 환경음·효과음·메뉴 음소거 복구',()=>{
-    initAudio();if(!audio?.worldBus||!audio.surf||!audio.tires)return false;
-    const timer=audio.parcelTimer;music();
-    for(const cue of ['coin','fuel','unlock','horn','accept','bump','gameover'])tone(cue);
-    setModal('pause');const muted=parcelAudioTargets.get(audio.worldBus.gain)===0;
-    setModal(null);return muted&&timer===audio.parcelTimer&&parcelAudioTargets.get(audio.worldBus.gain)===1;
+  check(
+    '다음 회전·정차·유턴 안내 및 계기판',
+    () =>
+      routeCue(0.7, 18) === '왼쪽으로' &&
+      routeCue(-0.7, 18) === '오른쪽으로' &&
+      routeCue(Math.PI, 30).includes('유턴') &&
+      routeCue(0, 2).includes('정차') &&
+      !!$('#speedValue'),
+  );
+  check('지역 환경음·효과음·메뉴 음소거 복구', () => {
+    initAudio();
+    if (!audio?.worldBus || !audio.surf || !audio.tires) return false;
+    const timer = audio.parcelTimer;
+    music();
+    for (const cue of ['coin', 'fuel', 'unlock', 'horn', 'accept', 'bump', 'gameover']) tone(cue);
+    setModal('pause');
+    const muted = parcelAudioTargets.get(audio.worldBus.gain) === 0;
+    setModal(null);
+    return (
+      muted && timer === audio.parcelTimer && parcelAudioTargets.get(audio.worldBus.gain) === 1
+    );
   });
   check('가속·감속·조향·바퀴', () => {
     car.position.set(-20, 0, 35);
@@ -574,6 +724,66 @@ function runChecks() {
     iso = false;
     return true;
   });
+  check('개울·장애물 공간 인덱스와 전체 탐색 일치', () => {
+    const test = (x, z) => {
+      const solid = (c) => Math.hypot(x - c.x, z - c.z) < c.r + CAR_R;
+      if (nearbyColliders(x, z).some(solid) !== colliders.some(solid))
+        throw Error('장애물 ' + x + ',' + z);
+      if (creekBlocksDrive(x, z) !== polyDistance(x, z, creekSamples) < creekWidth / 2 + CAR_R)
+        throw Error('개울 ' + x + ',' + z);
+    };
+    for (let i = 0; i < 4096; i++) test(((i * 131.397) % 211) - 80, ((i * 29.831) % 205) - 125);
+    for (const c of colliders) for (const d of [-1e-8, 1e-8]) test(c.x + c.r + CAR_R + d, c.z);
+    for (const c of creekSamples) test(c.x, c.z);
+    return true;
+  });
+  check('회전하는 풍차·건물·나무의 카메라 광선 판정 일치', () => {
+    scene.updateMatrixWorld(true);
+    let count = 0;
+    for (const o of cameraObstacles) {
+      const center = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+      for (const dx of [-12, 0, 12]) {
+        const eye = center.clone().add(new THREE.Vector3(dx, 7, 15));
+        cameraRay.set(eye, center.clone().sub(eye).normalize());
+        cameraRay.near = 0.05;
+        cameraRay.far = 30;
+        const full = cameraRay.intersectObjects(cameraObstacles, true),
+          filtered = cameraIntersections();
+        if (
+          full.length !== filtered.length ||
+          filtered.some(
+            (h, i) => h.object !== full[i].object || Math.abs(h.distance - full[i].distance) > 1e-6,
+          )
+        )
+          return false;
+        count += filtered.length;
+      }
+    }
+    return count > 0;
+  });
+  check('고정 장식 묶음과 독립 조명·간판·시장 셔터 보존', () => {
+    const { before, after } = scene.userData.batches;
+    return (
+      after > 0 &&
+      before > after * 3 &&
+      glows.length > 0 &&
+      !!spot('harbor').group.getObjectByName('marketShutter') &&
+      trees.every((t) => t.getObjectByName('staticTrim'))
+    );
+  });
+  check('동일 비용 경로 우선순위와 거리 순서', () => {
+    const queue = new RoadFrontier();
+    for (const [i, d] of [
+      [13, 9],
+      [1, 4.2],
+      [6, 4.2],
+      [3, 3],
+      [5, 4.2],
+      [2, 10],
+    ])
+      queue.offer(i, d);
+    return Array.from({ length: 6 }, () => queue.take().i).join(',') === '3,1,5,6,13,2';
+  });
   check('개울 곡선 위 실제 물 영역 통행 금지', () => {
     save.chapter = 3;
     return creekSamples
@@ -619,6 +829,7 @@ function runChecks() {
       passed: results.filter((r) => r.pass).length,
       total: results.length,
       results,
+      staticScenery: scene.userData.batches,
       navFailure: scene.userData.navFailure,
     },
     null,
@@ -640,6 +851,7 @@ async function runReleaseChecks() {
         total: results.length,
         results,
         journey,
+        staticScenery: scene.userData.batches,
         finished: !releaseTestDriving,
       },
       null,
@@ -838,6 +1050,18 @@ async function runReleaseChecks() {
         d.fuel === FUEL_CAPACITY,
     );
   });
+  check('게임 오버 후 타이틀로 돌아가도 새 주문판 복구', () => {
+    $('#gameOverTitle').click();
+    const ok =
+      !running &&
+      !gameOver &&
+      orders.some((o) => o.mainIndex === 0 && o.state === 'new') &&
+      orders.filter((o) => !o.main).length === 5;
+    startGame();
+    setModal(null);
+    endDrive('fuel');
+    return ok;
+  });
   check('재출발은 1장·첫 주문·0동전·빈 적재·가득 찬 연료', () => {
     restartDrive();
     setModal(null);
@@ -850,6 +1074,7 @@ async function runReleaseChecks() {
       save.coins === 0 &&
       save.mainDone === 0 &&
       save.chapter === 1 &&
+      orders.some((o) => o.mainIndex === 0) &&
       orders.every((o) => o.state === 'new') &&
       save.fuel === FUEL_CAPACITY &&
       !scene.userData.bridge.visible &&
@@ -1197,7 +1422,16 @@ async function runReleaseChecks() {
           ) * (reverse ? -1 : 1),
         limit = distance < 5 ? Math.max(0.6, distance * 0.6) : Math.abs(heading) > 0.6 ? 1.8 : 4.5;
       let input = {
-        throttle: distance < 2.05 ? 0 : reverse ? (speed > -Math.min(2.6,limit) ? -1 : 0) : speed < limit ? 1 : 0,
+        throttle:
+          distance < 2.05
+            ? 0
+            : reverse
+              ? speed > -Math.min(2.6, limit)
+                ? -1
+                : 0
+              : speed < limit
+                ? 1
+                : 0,
         turn,
         brake:
           distance < 2.05 ||
@@ -1245,11 +1479,16 @@ async function runReleaseChecks() {
       '주행 미완료 ' +
         JSON.stringify({
           id,
-          speed, paused, next:path[index]?.toArray(),distance:car.position.distanceTo(goal),
+          speed,
+          paused,
+          next: path[index]?.toArray(),
+          distance: car.position.distanceTo(goal),
           at: car.position.toArray(),
           yaw,
           index,
-          path: path.slice(Math.max(0,index-2),index+4).map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
+          path: path
+            .slice(Math.max(0, index - 2), index + 4)
+            .map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
         }),
     );
   }
@@ -1310,9 +1549,9 @@ async function runReleaseChecks() {
       if (o.state !== 'cargo') throw Error('추가 집 수령 실패 ' + id);
       await fuelStop();
       selectedId = o.id;
-      if(o.kind==='tour'){
+      if (o.kind === 'tour') {
         await leg('bakery');
-        if(!o.visited)throw Error('빵집 경유 누락');
+        if (!o.visited) throw Error('빵집 경유 누락');
         await fuelStop();
       }
       additional.push(await leg(id));
@@ -1387,6 +1626,7 @@ if (new URLSearchParams(location.search).get('check') === 'expansion') {
     updateNavigation();
   };
   for (const [name, x, z] of [
+    ...outerDistricts.map(({ id, name }) => [name, spot(id).zone.x, spot(id).zone.z]),
     ['새 공원', 79, 33],
     ['언덕길', 61, -39],
     ['정상 주택가', 91, -80],
