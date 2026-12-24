@@ -197,7 +197,7 @@ function addEvents() {
   };
   $('#fuelFive').onclick = () => refuel(5);
   $('#fuelTen').onclick = () => refuel(10);
-  $('#fuelFull').onclick = () => refuel(FUEL_CAPACITY);
+  $('#fuelFull').onclick = () => refuel(tankSize());
   $('#fuelClose').onclick = () => {
     finishFuelRoute();
     setModal(null);
@@ -310,7 +310,9 @@ function startGame() {
     showLetter(0);
     $('#letterText').insertAdjacentHTML(
       'beforeend',
-      '<br><br><b>⛽ 출발 연료 60 L · 1 L = 2 동전</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
+      '<br><br><b>⛽ 출발 연료 ' +
+        tankSize() +
+        ' L · 1 L = 2 동전</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
     );
   }
   if (!orders.some((o) => o.state !== 'new'))
@@ -336,27 +338,44 @@ function toggleMap() {
   syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
-  if(mapOpen){updateNavigation();if(!routePoints.length)drawMap();}
+  if (mapOpen) {
+    updateNavigation();
+    if (!routePoints.length) drawMap();
+  }
 }
-function openGarage() {
-  $('#garage .modalCard>p').textContent =
-    '차를 고르고 장비를 장착하세요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
-  const specs = [
+function garageStock() {
+  const office = save.officeLevel || 0;
+  return [
     [
       'capacity',
       '적재 공간',
-      save.capacity === 3 ? '3 → 5칸' : '5 → 8칸',
+      save.capacity === 8 ? '8칸' : save.capacity === 3 ? '3 → 5칸' : '5 → 8칸',
       save.capacity === 3 ? 90 : 180,
       save.capacity === 8,
     ],
     ['engine', '엔진 튜닝', '최고 속도 +30%', 120, save.engine > 1],
-    ['paint', '복숭아색 페인트', '차량 색상', 45, save.paint === 'peach'],
-    ['rack', '꽃무늬 루프랙', '랙 위 꽃 장식', 55, save.rack === 'flower'],
-    ['horn', '새소리 경적', '맑고 귀여운 경적', 40, save.horn === 'bird'],
+    ['tank', '대용량 탱크', '연료 한도 60 → 85 L', 145, save.tank],
+    ['economy', '절약형 연료 펌프', '연료 소비 20% 감소', 135, save.economy],
+    ['tires', '전천후 타이어', '빗길과 흙길 접지력 향상', 80, save.tires],
+    ['brakes', '강화 브레이크', '제동력 +35%', 75, save.brakes],
+    ['paint', '복숭아색 페인트', '민트색과 자유롭게 교체', 45, save.hasPeach],
+    ['rack', '꽃무늬 루프랙', '적재함 꽃 장식', 55, save.rack === 'flower'],
+    ['horn', '새소리 경적', '맑은 지저귐', 40, save.horn === 'bird'],
+    [
+      'officeLevel',
+      '우체국 ' + Math.min(office + 1, 2) + '단계',
+      office ? '황동 시계탑 · 삼색 지붕과 깃발' : '꽃 화단 · 새 우편함',
+      office ? 210 : 120,
+      office === 2,
+    ],
   ];
-  $('#garageItems').innerHTML = specs
-    .map(
-      ([k, a, b, c, owned]) =>
+}
+function openGarage() {
+  if($('#garage').classList.contains('hidden'))$('#garageScroll').scrollTop=0;
+  $('#garageItems').innerHTML = garageStock()
+    .map(([k, a, b, c, owned]) => {
+      const swap = k === 'paint' && owned;
+      return (
         '<div class="shopItem"><b>' +
         a +
         '</b><br><small>' +
@@ -364,46 +383,41 @@ function openGarage() {
         '</small><button data-k="' +
         k +
         '" ' +
-        (owned ? 'disabled' : '') +
+        (!swap && (owned || save.coins < c) ? 'disabled' : '') +
         '>' +
-        (owned ? '구매 완료' : c + '🪙') +
-        '</button></div>',
-    )
+        (swap
+          ? save.paint === 'mint'
+            ? '복숭아색으로'
+            : '민트색으로'
+          : owned
+            ? '보유 중'
+            : c + ' 동전') +
+        '</button></div>'
+      );
+    })
     .join('');
   $$('#garageItems button').forEach((b) => (b.onclick = () => buy(b.dataset.k)));
   renderFleet();
   setModal('garage');
 }
 function buy(k) {
-  const owned =
-    k === 'capacity'
-      ? save.capacity === 8
-      : k === 'engine'
-        ? save.engine > 1
-        : k === 'paint'
-          ? save.paint === 'peach'
-          : k === 'rack'
-            ? save.rack === 'flower'
-            : k === 'horn'
-              ? save.horn === 'bird'
-              : true;
-  if (owned) return false;
-  const cost = {
-    capacity: save.capacity === 3 ? 90 : 180,
-    engine: 120,
-    paint: 45,
-    rack: 55,
-    horn: 40,
-  }[k];
+  const item = garageStock().find((item) => item[0] === k);
+  if (!item) return false;
+  const swap = k === 'paint' && item[4];
+  if (item[4] && !swap) return false;
+  const cost = swap ? 0 : item[3];
   if (save.coins < cost) {
     tone('no');
-    notify('동전이 조금 더 필요해요');
     return false;
   }
   save.coins -= cost;
   if (k === 'capacity') save.capacity = save.capacity === 3 ? 5 : 8;
   else if (k === 'engine') save.engine = 1.3;
-  else save[k] = { paint: 'peach', rack: 'flower', horn: 'bird' }[k];
+  else if (k === 'officeLevel') save.officeLevel = (save.officeLevel || 0) + 1;
+  else if (k === 'paint') {
+    save.hasPeach = true;
+    save.paint = save.paint === 'peach' ? 'mint' : 'peach';
+  } else save[k] = { rack: 'flower', horn: 'bird' }[k] || true;
   applyCosmetics();
   persist();
   tone('coin');
@@ -460,6 +474,7 @@ function bubble(s) {
   setTimeout(() => b.remove(), 3500);
 }
 function setModal(id) {
+  if (id === 'pause') renderJournal();
   if (gameOver && id !== 'gameOver') return;
   ['pause', 'garage', 'letter', 'gameOver', 'fuelStation'].forEach((x) => {
     $('#' + x).classList.toggle('hidden', x !== id);
@@ -497,8 +512,8 @@ function drawMap() {
   const c = $('#mapCanvas');
   c.width = 900;
   grid.classList.remove('zoomed');
-  grid.scrollTop=0;
-  grid.scrollLeft=0;
+  grid.scrollTop = 0;
+  grid.scrollLeft = 0;
   c.onclick = (e) => {
     const b = c.getBoundingClientRect(),
       x = (e.clientX - b.left) / b.width,
@@ -507,7 +522,9 @@ function drawMap() {
     if (zoomed) {
       grid.scrollLeft = c.clientWidth * x - grid.clientWidth / 2;
       grid.scrollTop = c.clientHeight * y - grid.clientHeight / 2;
-    }else{grid.scrollLeft=grid.scrollTop=0;}
+    } else {
+      grid.scrollLeft = grid.scrollTop = 0;
+    }
   };
   c.height = 620;
   const ctx = c.getContext('2d'),

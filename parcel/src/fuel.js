@@ -5,11 +5,11 @@ function forecastFuel(points) {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    const surface=surfaceAt((a.x+b.x)*.5,(a.z+b.z)*.5);
-    const friction=surface==='grass'?1.3:surface==='dirt'?1.12:1;
-    litres += FUEL_PER_METRE * (planarDistance(a, b)*friction + 3.8 * Math.max(0, b.y - a.y));
+    const surface = surfaceAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5);
+    const friction = surface === 'grass' ? 1.3 : surface === 'dirt' ? 1.12 : 1;
+    litres += FUEL_PER_METRE * (planarDistance(a, b) * friction + 3.8 * Math.max(0, b.y - a.y));
   }
-  return litres*(save.economy?.8:1);
+  return litres * (save.economy ? 0.8 : 1);
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
@@ -24,12 +24,17 @@ function fuelEstimate(target) {
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
   const pickup = delivery?.state === 'accepted' && selectedId !== 'garage' && selectedId !== 'fuel';
-  const touring=delivery?.kind==='tour'&&!delivery.visited&&!['garage','fuel'].includes(selectedId);
-  const last = pickup||touring ? spot(delivery.to) : target;
+  const touring =
+    delivery?.kind === 'tour' && !delivery.visited && !['garage', 'fuel'].includes(selectedId);
+  const last = pickup || touring ? spot(delivery.to) : target;
   const viaStation = save.chapter >= 2 && last.id !== 'fuel';
   const cost =
     forecastFuel(routePoints) +
-    (touring ? fuelBetween(target,spot('bakery')) + fuelBetween(spot('bakery'),last) : pickup ? fuelBetween(target, last) : 0) +
+    (touring
+      ? fuelBetween(target, spot('bakery')) + fuelBetween(spot('bakery'), last)
+      : pickup
+        ? fuelBetween(target, last)
+        : 0) +
     (viaStation ? fuelBetween(last, spot('fuel')) : 0);
   if (!Number.isFinite(cost)) return '';
   const reserve = save.fuel - cost;
@@ -54,7 +59,8 @@ function fuelEstimate(target) {
 }
 function updateFuelHUD() {
   if (!$('#fuel')) return;
-  const value = save.fuel.toFixed(1) + ' / ' + FUEL_CAPACITY + ' L';
+  $('#fuelMeter').max = tankSize();
+  const value = save.fuel.toFixed(1) + ' / ' + tankSize() + ' L';
   if ($('#fuel').textContent !== value) {
     $('#fuel').textContent = value;
     $('#fuelMeter').value = save.fuel;
@@ -104,7 +110,7 @@ function finishFuelRoute() {
   updateNavigation();
 }
 function fuelPurchaseQuote(litres) {
-  const amount = Math.max(0, Math.min(litres, FUEL_CAPACITY - save.fuel));
+  const amount = Math.max(0, Math.min(litres, tankSize() - save.fuel));
   return { amount, cost: Math.ceil(amount * FUEL_PRICE - 1e-7) };
 }
 function renderFuelStation() {
@@ -112,21 +118,21 @@ function renderFuelStation() {
     '남은 연료 ' +
     save.fuel.toFixed(1) +
     ' / ' +
-    FUEL_CAPACITY +
+    tankSize() +
     ' L · 보유 동전 ' +
     save.coins +
     ' 🪙';
   for (const [id, litres, label] of [
     ['fuelFive', 5, '5 L 충전'],
     ['fuelTen', 10, '10 L 충전'],
-    ['fuelFull', FUEL_CAPACITY, '가득 충전'],
+    ['fuelFull', tankSize(), '가득 충전'],
   ]) {
     const q = fuelPurchaseQuote(litres),
       b = $('#' + id);
     b.textContent = label + ' · ' + q.cost + ' 🪙';
     b.disabled = q.amount < 0.01 || save.coins < q.cost;
   }
-  if (save.coins < fuelPurchaseQuote(5).cost && save.fuel < FUEL_CAPACITY - 0.01)
+  if (save.coins < fuelPurchaseQuote(5).cost && save.fuel < tankSize() - 0.01)
     $('#fuelQuote').textContent += ' · 동전이 부족해요. 배달 보상을 모아 주세요.';
 }
 function openFuelStation() {
@@ -160,7 +166,7 @@ function refuel(litres) {
     return false;
   }
   save.coins -= q.cost;
-  save.fuel = Math.min(FUEL_CAPACITY, save.fuel + q.amount);
+  save.fuel = Math.min(tankSize(), save.fuel + q.amount);
   finishFuelRoute();
   updateHUD();
   renderFuelStation();

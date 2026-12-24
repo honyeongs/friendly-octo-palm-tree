@@ -332,6 +332,45 @@ function runChecks() {
   });
   fresh();
   check('새 지역 6곳 양방향 주문·정차 지점',()=>scene.userData.outerDistrictIds.length===6&&scene.userData.outerDistrictIds.every(id=>zoneMarkers.has(id)&&regularTemplates.some(p=>p[0]===id)&&regularTemplates.some(p=>p[1]===id)));
+  check('연료·제동·접지·우체국 2단계와 무상 색상 변경',()=>{
+    at('post');save.coins=2000;openGarage();
+    const before=driveProfile('dirt',3,1,.1,save);
+    for(const id of ['tank','economy','tires','brakes','officeLevel','officeLevel','paint'])if(!buy(id))throw Error(id);
+    const after=driveProfile('dirt',3,1,.1,save),left=save.coins;
+    const ok=buy('paint')&&save.paint==='mint'&&save.coins===left&&!buy('officeLevel')&&tankSize()===85&&save.fuel===60&&after.braking>before.braking&&after.grip>before.grip&&Math.abs(after.fuel/before.fuel-.8)<.001&&!!spot('post').group.getObjectByName('officeClockTower');
+    setModal(null);
+    save.chapter=2;at('fuel');
+    const filled=openFuelStation()&&refuel(tankSize())&&save.fuel===85&&save.coins===left-50;
+    setModal(null);
+    const state=normaliseSave(savePayload());
+    endDrive('fuel');
+    const kept=save.tank&&save.fuel===85&&save.coins===0&&save.officeLevel===2&&save.hasPeach&&save.economy&&!save.regularDone;
+    resetCrash();
+    return ok&&filled&&kept&&state.fuel===85&&state.officeLevel===2;
+  });
+  fresh();applyCosmetics();
+  check('친밀도와 평판·발견·도장 기록 및 이전 저장 호환',()=>{
+    save=normaliseSave({mainDone:5,regularDone:1,paint:'peach',version:3,orders:[]});
+    if(save.friends.length!==people.length||!save.hasPeach||tankSize()!==60||save.officeLevel!==0||spot('post').group.getObjectByName('officeClockTower'))return false;
+    at('post'); visitPlace(nearSpot);visitPlace(nearSpot);
+    let earned;
+    for(let i=0;i<5;i++)earned=recordDelivery({person:1,to:'home1',kind:'fragile'},3,14);
+    const copy=normaliseSave(savePayload());
+    setModal('pause');
+    const ok=copy.explored.length===1&&copy.friends[1]===5&&copy.precise===5&&copy.intact===5&&earned.tip===5&&$('#journal').textContent.includes('금손 기사');
+    setModal(null);return ok;
+  });
+  fresh();
+  check('엔딩 후 섬 일주 중복 방지·저장 복귀·반복 보상',()=>{
+    save=normaliseSave({mainDone:15,orders:[]});orders=[];spawnOrders();
+    const ids=scene.userData.outerDistrictIds;
+    for(const id of [ids[0],...ids.slice(0,5)]) recordDelivery({to:id,person:3},0,0);
+    save=normaliseSave(savePayload());
+    if(save.stamps.length!==5||save.rounds!==0)return false;
+    const finale=recordDelivery({to:ids[5],person:3},0,0);
+    return finale.round&&finale.tip>=120&&save.rounds===1&&!save.stamps.length&&tourOffer(regularTemplates)===undefined;
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

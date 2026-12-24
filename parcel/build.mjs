@@ -24,6 +24,8 @@ const parts = [
   'graphics',
   'districts',
   'fleet',
+  'postoffice',
+  'progression',
   'vehicle',
   'traffic',
   'contracts',

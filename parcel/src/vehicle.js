@@ -385,6 +385,7 @@ function updateDrive(dt, input = null) {
         s.unlock <= save.chapter &&
         Math.hypot(car.position.x - s.zone.x, car.position.z - s.zone.z) < 2.75,
     ) || null;
+  visitPlace(nearSpot);
   updateService(dt);
   if (
     save.quality !== 'low' &&
@@ -446,10 +447,23 @@ function endDrive(reason) {
     paint: save.paint,
     rack: save.rack,
     horn: save.horn,
+    tank: save.tank,
+    economy: save.economy,
+    brakes: save.brakes,
+    tires: save.tires,
+    hasPeach: save.hasPeach,
+    officeLevel: save.officeLevel,
     vehicle: save.vehicle,
     ownedVehicles: save.ownedVehicles,
   };
-  save = { ...defaults, ...retained, completed: [], orders: [], deliveryLog: [] };
+  save = {
+    ...defaults,
+    ...retained,
+    fuel: tankSize(retained),
+    completed: [],
+    orders: [],
+    deliveryLog: [],
+  };
   orders = [];
   selectedId = null;
   nextOrderId = 1;
@@ -540,4 +554,5 @@ function applyCosmetics() {
   carVisual.getObjectByName('paint').material.color.set(save.paint === 'peach' ? C.peach : C.mint);
   rackFlowers.visible = save.rack === 'flower';
   applyFleet();
+  syncPostOffice();
 }

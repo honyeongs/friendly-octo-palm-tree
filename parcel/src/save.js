@@ -12,11 +12,13 @@ function normaliseSave(input) {
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
   normaliseFleet(n);
+  normaliseProgress(n);
+  n.hasPeach = n.paint === 'peach' || n.hasPeach === true;
   n.engine = n.engine === 1.3 ? 1.3 : 1;
   n.fuel =
     typeof n.fuel === 'number' && Number.isFinite(n.fuel)
-      ? THREE.MathUtils.clamp(n.fuel, 0, FUEL_CAPACITY)
-      : FUEL_CAPACITY;
+      ? THREE.MathUtils.clamp(n.fuel, 0, tankSize(n))
+      : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
@@ -96,7 +98,7 @@ function normaliseSave(input) {
       n.orders.some((o) => o.id === n.fuelReturnId && o.state !== 'new'))
       ? n.fuelReturnId
       : null;
-  n.version = 3;
+  n.version = 4;
   return n;
 }
 function applySave() {
@@ -141,7 +143,7 @@ function applySave() {
 function savePayload() {
   return {
     ...save,
-    version: 3,
+    version: 4,
     orders: orders.map((o) => ({ ...o })),
     position: gameOver ? [-32, 34] : car ? [car.position.x, car.position.z] : null,
     yaw: gameOver ? 2.53 : yaw,

@@ -45,6 +45,28 @@ button:focus-visible,summary:focus-visible{outline:3px solid #4b8270;outline-off
   --lift: 0 2px 0 #69523230,0 7px 19px #18363225;
   --edge: 16px;
 }
+#journal{margin:14px 0;border:1px solid #dad6c2;background:#fffef8;border-radius:14px;padding:14px}
+#journal p,#journal details{font-size:13px;margin:6px 0;line-height:1.55}
+#journal details{border-top:1px dashed #ded9c5;padding:7px 0 2px}
+#pause summary{cursor:pointer;font-weight:700}
+#journal span{display:inline-block;background:#f1eddf;padding:3px 6px;border-radius:5px;margin:2px;font-size:12px}
+#journal .inked{background:#1a6456;color:white}
+#journal .inked:before{content:'✓ '}
+.milestone{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px}
+.milestone small{text-align:right}
+.milestone span{color:#b04631}
+.tourCard{padding:10px;background:#f5edd6;border-radius:10px}
+#garage .modalCard{display:flex;flex-direction:column;overflow:hidden}
+#garage .modalCard>h2{font-size:clamp(17px,3vh,22px);margin:0 0 10px}
+#garage .modalCard>p,#garage .modalCard>br{display:none}
+#garageClose{align-self:stretch;flex:none;margin-top:12px}
+#garageScroll{overflow:auto;min-height:0;padding:0 6px 6px 0;scrollbar-width:thin;overscroll-behavior:contain}
+@media(max-width:490px){#garageItems{grid-template-columns:1fr}#garage .modalCard{padding:16px}}
+
+#garageItems .shopItem{display:flex;flex-direction:column;gap:6px;justify-content:space-between;align-items:flex-start}
+#garageItems br{display:none}
+#garageItems .shopItem button{margin:0}
+#garageItems button:disabled,#fleetPicker button:disabled{color:#536055;background:#ede8dc;opacity:1}
 .mapGrid{overflow:auto;display:flex;background:#85bdc8;overscroll-behavior:contain;align-items:center;justify-content:center}
 #mapCanvas{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block;flex:none}
 .mapGrid.zoomed{display:block}
@@ -374,9 +396,9 @@ summary {cursor:pointer}
 <div id="title" class="screen"><div id="titleCard" class="glass"><h1 id="logo">Little Parcel<span class="parcel">COZY ISLAND DELIVERY</span></h1><p>할머니의 낡은 배달 가게와, 다시 이어지는 작은 마음들.</p><div class="settings"><label>전체 음량 <input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>그래픽 품질 <select id="quality"><option value="high">높음</option><option value="medium">보통</option><option value="low">낮음</option></select></label><label>카메라 감도 <input id="camSense" type="range" min=".5" max="1.5" step=".1" value="1"></label><label>저장 데이터 <button id="resetSave">처음부터</button></label></div><p class="titleNote">키보드 또는 터치로 즐기는 작은 섬의 배달 이야기<br>주민과 충돌하면 게임 오버 · 진행은 자동 저장됩니다.</p><div class="titleBtns"><button id="start" class="primary">배달 시작하기</button></div></div></div>
 <div id="hud" class="hidden"><div class="topbar glass"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">📦 <b id="cargo">0 / 3</b></span><span class="pill">🕰 <b id="clock">07:00</b></span><span class="pill">📖 <b id="chapter">1장</b></span></div><aside class="phone glass"><div class="phoneHead"><h2>🌼 동네 배달</h2><button id="phoneToggle" aria-expanded="true">접기</button><button id="garageBtn">차고</button></div><div id="orders"></div></aside><output id="speedValue" aria-live="off">0 km/h</output><div id="quickActions"><button id="mapBtn">지도 M</button><button id="cameraBtn">시점 C</button><button id="pauseBtn">메뉴 Esc</button></div><div id="touchDrive"><button data-drive="KeyA" aria-label="왼쪽 조향">◀</button><button data-drive="KeyW" aria-label="가속">▲</button><button data-drive="KeyD" aria-label="오른쪽 조향">▶</button><button data-drive="KeyS" aria-label="후진">▼</button><button data-drive="Space" aria-label="브레이크">■</button><button id="touchHorn" aria-label="경적">♪</button></div><div id="help" class="help glass">WASD / 방향키 · 운전<br>Space · 핸드브레이크　E · 상호작용<br>H · 경적　C · 카메라　M · 지도　Esc · 일시정지<br>⚠ 주민과 충돌하면 게임 오버</div><div id="notice" class="notice glass hidden"></div><div id="prompt" class="prompt hidden"></div><div id="map" class="map glass hidden"><h2>🗺️ 보들섬 지도</h2><button class="mapClose">닫기 M</button><div class="mapGrid"><div class="mapSea"></div><div class="mapIsland"></div><div class="roadMap"></div><span class="mapPin" style="left:25%;top:60%">🏤<small>우체국</small></span><span class="mapPin" style="left:45%;top:48%">☕<small>중심가</small></span><span class="mapPin" style="left:70%;top:30%">🏡<small>언덕마을</small></span><span class="mapPin" style="left:22%;top:24%">⚓<small>항구</small></span><span class="mapPin" style="left:83%;top:58%">🦆<small>공원</small></span></div></div></div><div class="vignette"></div>
 <div id="pause" class="modal hidden"><div class="modalCard glass"><h2>잠시 쉬어가요 ☕</h2><div class="pauseBtns"><button id="resume" class="primary">계속 배달하기</button><button id="saveBtn">지금 저장하기</button><button id="rescueBtn">차량을 안전한 길로 옮기기</button><button id="exportBtn">저장 파일 내려받기</button><button id="importBtn">저장 파일 불러오기</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button id="titleBtn">타이틀로</button></div></div></div>
-<div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량 업그레이드와 음량·그래픽·카메라 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
+<div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량·장비·우체국 시설과 음량·그래픽·카메라 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
 <div id="fuelStation" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fuelHeading"><div class="modalCard glass"><h2 id="fuelHeading">⛽ 솔바람 언덕 주유소</h2><p>강 건너 언덕 정상 · 1 L = 2 동전</p><div id="fuelQuote" class="stationInfo"></div><div class="fuelChoices"><button id="fuelFive">5 L 충전</button><button id="fuelTen">10 L 충전</button><button id="fuelFull" class="primary">가득 충전</button></div><p><small>정차한 차량에만 주유할 수 있어요. 오르막에서는 속도가 줄고 연료 소비가 늘어납니다. 정차·메뉴·지도에서는 연료를 소비하지 않아요.</small></p><button id="fuelClose">주유소 나가기</button></div></div>
-<div id="garage" class="modal hidden"><div class="modalCard glass"><h2>🔧 Little Parcel 차고</h2><p>동전을 모아 오래된 밴을 가꾸어 보세요.</p><div id="garageItems" class="garageGrid"></div><br><button id="garageClose" class="primary">차고 나가기</button></div></div>
+<div id="garage" class="modal hidden"><div class="modalCard glass"><h2>🔧 Little Parcel 차고</h2><p>동전을 모아 오래된 밴을 가꾸어 보세요.</p><div id="garageScroll"><div id="garageItems" class="garageGrid"></div></div><br><button id="garageClose" class="primary">차고 나가기</button></div></div>
 <div id="letter" class="modal hidden"><div class="modalCard glass"><div class="letter"><div id="portrait" class="portrait"></div><div><h2 id="letterFrom"></h2><div id="letterText" class="letterText"></div><br><button id="letterNext" class="primary">편지 접기</button></div></div></div></div>
 <!-- Bundled Three.js 0.169.0. The MIT License
 
@@ -3834,7 +3856,7 @@ function selectVehicle(id) {
   persist();
   tone(purchased ? 'coin' : 'accept');
   updateHUD();
-  renderFleet();
+  openGarage();
   $('#fleetStatus').focus({ preventScroll: true });
   return true;
 }
@@ -3931,6 +3953,377 @@ function renderFleet() {
     '<small>구매하면 바로 교체해요. 화물과 연료, 구매한 장비는 모든 차량이 공유해요.</small>';
   for (const button of picker.querySelectorAll('[data-vehicle]'))
     button.onclick = () => selectVehicle(button.dataset.vehicle);
+}
+
+// Each upgrade belongs to the existing building so its terrain offset and camera
+// fade follow the post office. Detach unused groups so rays never hit hidden trim.
+function syncPostOffice() {
+  const building = spot('post')?.group;
+  if (!building) return;
+  const level = save.officeLevel === 2 ? 2 : save.officeLevel === 1 ? 1 : 0;
+  const data = building.userData;
+  if (data.officeLevel === level) return;
+  data.officeLevel = level;
+  delete data.cameraBounds;
+  const upgrades = (data.officeUpgrades ??= []);
+  for (const [index, create] of [makeMailDrops, makePostalClock].entries()) {
+    if (index < level) {
+      const group = (upgrades[index] ??= create());
+      if (!group.parent) building.add(group);
+    } else upgrades[index]?.removeFromParent();
+  }
+}
+
+// Batch the small fixed details by shape. The opening under the door stays clear.
+function officeDetails(name) {
+  const group = new THREE.Group(),
+    boxes = [],
+    buds = [];
+  group.name = name;
+  function batch(parts, geometry) {
+    const batch = new THREE.InstancedMesh(geometry, mat(0xffffff), parts.length);
+    const part = new THREE.Object3D();
+    parts.forEach(([x, y, z, w, h, d, color, angle = 0], i) => {
+      part.position.set(x, y, z);
+      part.scale.set(w, h, d);
+      part.rotation.z = angle;
+      part.updateMatrix();
+      batch.setMatrixAt(i, part.matrix);
+      batch.setColorAt(i, new THREE.Color(color));
+    });
+    batch.receiveShadow = true;
+    group.add(batch);
+  }
+  function finish() {
+    batch(boxes, new THREE.BoxGeometry());
+    if (buds.length) batch(buds, new THREE.SphereGeometry(1, 8, 6));
+    return group;
+  }
+  return { group, boxes, buds, finish };
+}
+
+function makeMailDrops() {
+  const { group, boxes, buds, finish } = officeDetails('officeMailDrops');
+  const brass = 0xe9b450,
+    ink = 0x294849;
+  for (const side of [-1, 1]) {
+    // Wall-mounted cabinets fit inside the existing 4.5 m collision radius.
+    const x = side * 1.64,
+      color = side < 0 ? 0xc45339 : 0x287573;
+    const drop = roundedBox(0.87, 1.29, 0.34, 0.12, color);
+    drop.position.set(x, 0.95, 3.54);
+    group.add(drop);
+    boxes.push(
+      [x, 0.165, 3.52, 0.84, 0.32, 0.39, ink],
+      [x, 1.33, 3.776, 0.74, 0.18, 0.046, brass],
+      [x, 1.33, 3.81, 0.6, 0.094, 0.032, ink],
+      [x, 0.86, 3.77, 0.51, 0.34, 0.026, C.cream],
+      [x, 0.49, 3.77, 0.21, 0.052, 0.05, brass],
+    );
+    for (const edge of [-1, 1])
+      boxes.push([x + edge * 0.12, 0.944, 3.79, 0.303, 0.032, 0.013, color, edge * 0.57]);
+    const sill = side * 1.79;
+    boxes.push(
+      [sill, 1.74, 3.47, 1.48, 0.22, 0.31, 0xaa684a],
+      [sill, 1.84, 3.47, 1.54, 0.08, 0.36, 0xf3b679],
+      [sill, 1.9, 3.51, 1.36, 0.09, 0.17, 0x537945],
+    );
+    for (let i = -2; i <= 2; i++) {
+      const fx = sill + i * 0.269,
+        fy = i % 2 ? 2.14 : 2.07;
+      const petal = [C.yellow, 0xff866e, C.cream, C.yellow, C.rose][i + 2];
+      buds.push([fx, 1.962, 3.535, 0.155, 0.087, 0.11, 0x78a255, i * 0.23]);
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        buds.push([
+          fx + 0.075 * Math.sin(a),
+          fy + 0.075 * Math.cos(a),
+          3.596,
+          0.057,
+          0.067,
+          0.043,
+          petal,
+          -a,
+        ]);
+      }
+      buds.push([fx, fy, 3.642, 0.046, 0.046, 0.031, 0xd68b37]);
+    }
+  }
+  return finish();
+}
+
+function makePostalClock() {
+  const { group, boxes, buds, finish } = officeDetails('officeClockTower');
+  const brass = 0xe6ad47,
+    blue = 0x275c62,
+    red = 0xb94b39;
+  const y = 7.65;
+  const drum = mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.95, 40), mat(blue));
+  drum.rotation.x = Math.PI / 2;
+  drum.position.set(0, y, 3.64);
+  const rim = mesh(new THREE.TorusGeometry(0.78, 0.068, 8, 40), mat(brass));
+  rim.position.set(0, y, 4.12);
+  const face = mesh(new THREE.CircleGeometry(0.75, 40), mat(0xfff3d4), false);
+  face.position.set(0, y, 4.13);
+  face.material.emissive.setHex(0xffbf63);
+  group.add(drum, rim, face);
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * i) / 6;
+    boxes.push([
+      Math.sin(a) * 0.612,
+      y + Math.cos(a) * 0.612,
+      4.15,
+      0.046,
+      i % 3 ? 0.081 : 0.155,
+      0.021,
+      blue,
+      -a,
+    ]);
+  }
+  function hand(length, width, color, z) {
+    const geometry = new THREE.BoxGeometry(width, length, 0.034);
+    geometry.translate(0, length / 2 - 0.041, 0);
+    const pointer = mesh(geometry, mat(color), false);
+    pointer.position.set(0, y, z);
+    group.add(pointer);
+    return pointer;
+  }
+  const hour = hand(0.414, 0.084, blue, 4.18),
+    minute = hand(0.58, 0.052, red, 4.225);
+  buds.push([0, y, 4.26, 0.081, 0.081, 0.043, brass]);
+  // Use the same clock as the HUD. No new frame loop or timers while out of view.
+  face.onBeforeRender = () => {
+    const mins = Math.floor(gameTime * 1440);
+    face.material.emissiveIntensity = nightValue * 0.86;
+    if (face.userData.minute === mins) return;
+    face.userData.minute = mins;
+    hour.rotation.z = (-Math.PI * mins) / 360;
+    minute.rotation.z = (-Math.PI * mins) / 30;
+    hour.updateMatrixWorld(true);
+    minute.updateMatrixWorld(true);
+  };
+  face.onBeforeRender();
+  // Airmail stripes follow the two existing gable slopes, clear of the shop sign.
+  for (const side of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      const x = 1.21 + i * 0.366;
+      boxes.push([
+        side * x,
+        7.91 - 0.49 * x,
+        3.983,
+        0.41,
+        0.152,
+        0.042,
+        [red, C.cream, blue, C.cream][i % 4],
+        -side * Math.atan(0.49),
+      ]);
+    }
+  // A swallowtail pennant with an envelope visible above the roofline.
+  const pole = mesh(new THREE.CylinderGeometry(0.042, 0.059, 1.68, 10), mat(brass));
+  pole.position.set(0, 10, 2.5);
+  group.add(pole);
+  buds.push([0, 10.85, 2.5, 0.112, 0.112, 0.112, brass]);
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(1.84, 0.12);
+  shape.lineTo(1.49, 0.48);
+  shape.lineTo(1.84, 0.89);
+  shape.lineTo(0, 0.8);
+  shape.closePath();
+  const flag = mesh(
+    new THREE.ExtrudeGeometry(shape, { depth: 0.052, bevelEnabled: false }),
+    mat(red),
+  );
+  flag.position.set(0, 9.83, 2.474);
+  group.add(flag);
+  boxes.push([0.77, 10.265, 2.5, 0.847, 0.485, 0.084, C.cream]);
+  for (const side of [-1, 1])
+    boxes.push([0.77 + side * 0.212, 10.353, 2.5, 0.506, 0.05, 0.102, red, side * 0.6]);
+  return finish();
+}
+
+// Progress belongs to this run. Paid equipment and post office fixtures survive a crash.
+function tankSize(state = save) {
+  return state.tank ? 85 : FUEL_CAPACITY;
+}
+function normaliseProgress(n) {
+  for (const k of ['economy', 'tank', 'tires', 'brakes']) n[k] = n[k] === true;
+  n.officeLevel = [1, 2].includes(n.officeLevel) ? n.officeLevel : 0;
+  const bounded = (v) => (Number.isSafeInteger(v) ? Math.min(100000, Math.max(0, v)) : 0);
+  n.friends = people.map((_, i) => bounded(n.friends?.[i]));
+  n.explored = spots
+    .filter((s) => Array.isArray(n.explored) && n.explored.includes(s.id) && s.unlock <= n.chapter)
+    .map((s) => s.id);
+  n.stamps = scene.userData.outerDistrictIds.filter(
+    (id) => n.mainDone >= 15 && Array.isArray(n.stamps) && n.stamps.includes(id),
+  );
+  n.rounds = bounded(n.rounds);
+  n.precise = bounded(n.precise);
+  n.intact = bounded(n.intact);
+  n.nightRuns = bounded(n.nightRuns);
+}
+function reputation() {
+  const total = save.mainDone + save.regularDone;
+  return total >= 30 ? 3 : total >= 15 ? 2 : total >= 5 ? 1 : 0;
+}
+function milestones() {
+  return [
+    ['첫 인사', '첫 배달', save.mainDone + save.regularDone, 1],
+    ['금손 기사', '정밀 주차', save.precise, 5],
+    ['조심조심', '깨지기 쉬운 물품 무사 배달', save.intact, 3],
+    ['달빛 우편', '야간 보너스', save.nightRuns, 3],
+    [
+      '일곱 친구',
+      '모든 주민에게 세 번씩 배달',
+      (save.friends || []).filter((n) => n >= 3).length,
+      7,
+    ],
+    ['섬 탐험가', '정차 구역 방문', (save.explored || []).length, spots.length],
+    ['우체국장', '주요 이야기', save.mainDone, 15],
+    ['섬 일주', '엔딩 이후 외곽 6곳 배달', save.rounds, 1],
+  ];
+}
+function visitPlace(s) {
+  if (!s || Math.abs(speed) > 0.12) return;
+  save.explored ??= [];
+  if (save.explored.includes(s.id)) return;
+  save.explored = [...save.explored, s.id];
+  if (!serviceOrder() && scene.userData.outerDistrictIds.includes(s.id))
+    notify('새로운 장소 · ' + s.name);
+}
+function recordDelivery(o, parking, extra) {
+  const earned = milestones().map(([, , v, n]) => v >= n);
+  save.friends ??= people.map(() => 0);
+  save.stamps ??= [];
+  const i = o.person || 0,
+    known = save.friends[i] || 0;
+  save.friends[i] = known + 1;
+  if (parking) save.precise = (save.precise || 0) + 1;
+  if (o.kind === 'fragile' && !o.damaged) save.intact = (save.intact || 0) + 1;
+  if (o.kind === 'night' && extra) save.nightRuns = (save.nightRuns || 0) + 1;
+  let tip = (known >= 5 ? 5 : known >= 3 ? 3 : 0) + reputation() * 2;
+  let round = false;
+  if (
+    !o.main &&
+    save.mainDone === 15 &&
+    scene.userData.outerDistrictIds.includes(o.to) &&
+    !save.stamps.includes(o.to)
+  ) {
+    save.stamps.push(o.to);
+    if (save.stamps.length === 6) {
+      save.stamps = [];
+      save.rounds = (save.rounds || 0) + 1;
+      tip += 120;
+      round = true;
+    }
+  }
+  return { tip, round, earned };
+}
+function showMilestones(progress) {
+  const titles = milestones()
+    .filter(([, , v, n], i) => !progress.earned[i] && v >= n)
+    .map((m) => m[0]);
+  if (titles.length) return ' · 도장 획득 ' + titles.join(', ');
+  return progress.round ? ' · 섬 일주 성공!' : '';
+}
+function tourOffer(pool) {
+  if (save.mainDone !== 15) return;
+  const missing = scene.userData.outerDistrictIds.filter((id) => !save.stamps?.includes(id));
+  if (orders.some((o) => !o.main && o.state === 'new' && missing.includes(o.to))) return;
+  return pool.find((p) => missing.includes(p[1]) && !orders.some((o) => o.to === p[1]));
+}
+function renderJournal() {
+  let journal = $('#journal');
+  if (!journal) {
+    journal = document.createElement('section');
+    journal.id = 'journal';
+    $('#pause .modalCard h2').after(journal);
+  }
+  const level = reputation(),
+    rank = ['견습', '동네 배달부', '섬 우편지기', '배달 명인'][level];
+  const stamps = milestones();
+  const visits = save.explored || [];
+  journal.innerHTML =
+    '<strong>' +
+    rank +
+    ' · 평판 ' +
+    level +
+    '/3</strong><p>배달 ' +
+    (save.mainDone + save.regularDone) +
+    '건 · ' +
+    (level === 3
+      ? '최고 등급'
+      : '다음 등급까지 ' + ([5, 15, 30][level] - save.mainDone - save.regularDone) + '건') +
+    ' · 매번 +' +
+    2 * level +
+    ' 동전</p>' +
+    (save.mainDone === 15
+      ? '<div class="tourCard"><b>섬 일주 ' +
+        (1 + (save.rounds || 0)) +
+        '회차 · 완주 +120</b><p>외곽 여섯 곳에 한 번씩 배달하세요.</p>' +
+        scene.userData.outerDistrictIds
+          .map(
+            (id) =>
+              '<span class="' +
+              (save.stamps?.includes(id) ? 'inked' : '') +
+              '">' +
+              spot(id).name +
+              '</span>',
+          )
+          .join('') +
+        '</div>'
+      : '') +
+    '<details><summary>배달 수첩 · 도장 ' +
+    stamps.filter(([, , v, n]) => v >= n).length +
+    '/' +
+    stamps.length +
+    '</summary>' +
+    stamps
+      .map(
+        ([title, desc, v, n]) =>
+          '<div class="milestone"><b>' +
+          (v >= n ? '✓ ' : '') +
+          title +
+          '</b><small>' +
+          desc +
+          ' ' +
+          Math.min(v || 0, n) +
+          '/' +
+          n +
+          '</small></div>',
+      )
+      .join('') +
+    '</details>' +
+    '<details><summary>이웃과의 친밀도</summary><p>같은 주민에게 3회 배달하면 다음부터 +3, 5회 배달하면 다음부터 +5 동전</p>' +
+    people
+      .map(
+        ([name], i) =>
+          '<div class="milestone"><b>' +
+          name +
+          '</b><span>' +
+          '♥'.repeat(Math.min(save.friends?.[i] || 0, 5)) +
+          ' ' +
+          (save.friends?.[i] || 0) +
+          '회</span></div>',
+      )
+      .join('') +
+    '</details>' +
+    '<details><summary>방문한 장소 ' +
+    visits.length +
+    '/' +
+    spots.length +
+    '</summary><p>각 장소의 원 안에 정차하면 기록돼요.</p>' +
+    spots
+      .map(
+        (s) =>
+          '<span class="' +
+          (visits.includes(s.id) ? 'inked' : '') +
+          '">' +
+          (s.unlock <= save.chapter ? s.name : '잠김') +
+          '</span>',
+      )
+      .join('') +
+    '</details>';
 }
 
 function addVanTrim(body) {
@@ -4320,6 +4713,7 @@ function updateDrive(dt, input = null) {
         s.unlock <= save.chapter &&
         Math.hypot(car.position.x - s.zone.x, car.position.z - s.zone.z) < 2.75,
     ) || null;
+  visitPlace(nearSpot);
   updateService(dt);
   if (
     save.quality !== 'low' &&
@@ -4381,10 +4775,23 @@ function endDrive(reason) {
     paint: save.paint,
     rack: save.rack,
     horn: save.horn,
+    tank: save.tank,
+    economy: save.economy,
+    brakes: save.brakes,
+    tires: save.tires,
+    hasPeach: save.hasPeach,
+    officeLevel: save.officeLevel,
     vehicle: save.vehicle,
     ownedVehicles: save.ownedVehicles,
   };
-  save = { ...defaults, ...retained, completed: [], orders: [], deliveryLog: [] };
+  save = {
+    ...defaults,
+    ...retained,
+    fuel: tankSize(retained),
+    completed: [],
+    orders: [],
+    deliveryLog: [],
+  };
   orders = [];
   selectedId = null;
   nextOrderId = 1;
@@ -4475,6 +4882,7 @@ function applyCosmetics() {
   carVisual.getObjectByName('paint').material.color.set(save.paint === 'peach' ? C.peach : C.mint);
   rackFlowers.visible = save.rack === 'flower';
   applyFleet();
+  syncPostOffice();
 }
 
 function updateResidents(time = simTime) {
@@ -5006,9 +5414,11 @@ function spawnOrders() {
       wantFar =
         save.chapter >= 2 &&
         !orders.some((o) => !o.main && (spot(o.to).z < -40 || spot(o.from).z < -40)),
-      p = (wantFar && far.length ? far : pool)[
-        save.regularIndex++ % (wantFar && far.length ? far.length : pool.length)
-      ];
+      p =
+        tourOffer(pool) ||
+        (wantFar && far.length ? far : pool)[
+          save.regularIndex++ % (wantFar && far.length ? far.length : pool.length)
+        ];
     const distance = Math.hypot(
       spot(p[0]).zone.x - spot(p[1]).zone.x,
       spot(p[0]).zone.z - spot(p[1]).zone.z,
@@ -5130,7 +5540,7 @@ function accept(id) {
   o.state = 'accepted';
   o.age = 0;
   selectedId = id;
-  if(innerWidth<=760&&!$('.phone').classList.contains('compact'))$('#phoneToggle').click();
+  if (innerWidth <= 760 && !$('.phone').classList.contains('compact')) $('#phoneToggle').click();
   tone('accept');
   spawnOrders();
   notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
@@ -5180,7 +5590,8 @@ function complete(o) {
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
   const extra = extraPay(o);
-  save.coins += o.tip + bonus + parking + extra;
+  const progress = recordDelivery(o, parking, extra);
+  save.coins += o.tip + bonus + parking + extra + progress.tip;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -5200,7 +5611,7 @@ function complete(o) {
     if (save.mainDone === 15) {
       $('#letterFrom').textContent = '마지막 편지 · 우리 마을의 배달부';
       $('#letterText').textContent =
-        '열다섯 번의 배달이 마을을 다시 이어 주었어요. Little Parcel Co.의 문은 앞으로도 열려 있어요. 일반 배달과 밤의 축제를 자유롭게 즐겨 주세요.';
+        '열다섯 번의 배달이 마을을 다시 이어 주었어요. Little Parcel Co.의 문은 앞으로도 열려 있어요. 다음은 섬 일주예요. 외곽 여섯 곳에 한 번씩 배달할 때마다 120동전을 드려요. 메뉴의 배달 수첩에서 진행을 확인하세요.';
       setModal('letter');
     }
   }
@@ -5209,15 +5620,17 @@ function complete(o) {
     .forEach((r) => (r.userData.waveUntil = simTime + 3));
   syncParcels();
   confetti();
-  tone(o.main && save.mainDone%3===0?'unlock':'coin');
+  tone(o.main && save.mainDone % 3 === 0 ? 'unlock' : 'coin');
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
   notify(
     '배달 완료! +' +
-      (o.tip + bonus + parking + extra) +
-      (extra ? ' · 특별 보너스 +' + extra : '') +
+      (o.tip + bonus + parking + extra + progress.tip) +
       '🪙' +
+      showMilestones(progress) +
+      (progress.tip ? ' · 이웃과 섬 보너스 +' + progress.tip : '') +
+      (extra ? ' · 특별 보너스 +' + extra : '') +
       (parking ? ' · 정밀 주차 +3' : '') +
       (bonus ? ' · 신속 배달 +' + bonus : ''),
   );
@@ -5327,11 +5740,11 @@ function forecastFuel(points) {
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],
       b = points[i];
-    const surface=surfaceAt((a.x+b.x)*.5,(a.z+b.z)*.5);
-    const friction=surface==='grass'?1.3:surface==='dirt'?1.12:1;
-    litres += FUEL_PER_METRE * (planarDistance(a, b)*friction + 3.8 * Math.max(0, b.y - a.y));
+    const surface = surfaceAt((a.x + b.x) * 0.5, (a.z + b.z) * 0.5);
+    const friction = surface === 'grass' ? 1.3 : surface === 'dirt' ? 1.12 : 1;
+    litres += FUEL_PER_METRE * (planarDistance(a, b) * friction + 3.8 * Math.max(0, b.y - a.y));
   }
-  return litres*(save.economy?.8:1);
+  return litres * (save.economy ? 0.8 : 1);
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
@@ -5346,12 +5759,17 @@ function fuelEstimate(target) {
     orders.find((o) => o.state === 'cargo') ||
     orders.find((o) => o.state === 'accepted');
   const pickup = delivery?.state === 'accepted' && selectedId !== 'garage' && selectedId !== 'fuel';
-  const touring=delivery?.kind==='tour'&&!delivery.visited&&!['garage','fuel'].includes(selectedId);
-  const last = pickup||touring ? spot(delivery.to) : target;
+  const touring =
+    delivery?.kind === 'tour' && !delivery.visited && !['garage', 'fuel'].includes(selectedId);
+  const last = pickup || touring ? spot(delivery.to) : target;
   const viaStation = save.chapter >= 2 && last.id !== 'fuel';
   const cost =
     forecastFuel(routePoints) +
-    (touring ? fuelBetween(target,spot('bakery')) + fuelBetween(spot('bakery'),last) : pickup ? fuelBetween(target, last) : 0) +
+    (touring
+      ? fuelBetween(target, spot('bakery')) + fuelBetween(spot('bakery'), last)
+      : pickup
+        ? fuelBetween(target, last)
+        : 0) +
     (viaStation ? fuelBetween(last, spot('fuel')) : 0);
   if (!Number.isFinite(cost)) return '';
   const reserve = save.fuel - cost;
@@ -5376,7 +5794,8 @@ function fuelEstimate(target) {
 }
 function updateFuelHUD() {
   if (!$('#fuel')) return;
-  const value = save.fuel.toFixed(1) + ' / ' + FUEL_CAPACITY + ' L';
+  $('#fuelMeter').max = tankSize();
+  const value = save.fuel.toFixed(1) + ' / ' + tankSize() + ' L';
   if ($('#fuel').textContent !== value) {
     $('#fuel').textContent = value;
     $('#fuelMeter').value = save.fuel;
@@ -5426,7 +5845,7 @@ function finishFuelRoute() {
   updateNavigation();
 }
 function fuelPurchaseQuote(litres) {
-  const amount = Math.max(0, Math.min(litres, FUEL_CAPACITY - save.fuel));
+  const amount = Math.max(0, Math.min(litres, tankSize() - save.fuel));
   return { amount, cost: Math.ceil(amount * FUEL_PRICE - 1e-7) };
 }
 function renderFuelStation() {
@@ -5434,21 +5853,21 @@ function renderFuelStation() {
     '남은 연료 ' +
     save.fuel.toFixed(1) +
     ' / ' +
-    FUEL_CAPACITY +
+    tankSize() +
     ' L · 보유 동전 ' +
     save.coins +
     ' 🪙';
   for (const [id, litres, label] of [
     ['fuelFive', 5, '5 L 충전'],
     ['fuelTen', 10, '10 L 충전'],
-    ['fuelFull', FUEL_CAPACITY, '가득 충전'],
+    ['fuelFull', tankSize(), '가득 충전'],
   ]) {
     const q = fuelPurchaseQuote(litres),
       b = $('#' + id);
     b.textContent = label + ' · ' + q.cost + ' 🪙';
     b.disabled = q.amount < 0.01 || save.coins < q.cost;
   }
-  if (save.coins < fuelPurchaseQuote(5).cost && save.fuel < FUEL_CAPACITY - 0.01)
+  if (save.coins < fuelPurchaseQuote(5).cost && save.fuel < tankSize() - 0.01)
     $('#fuelQuote').textContent += ' · 동전이 부족해요. 배달 보상을 모아 주세요.';
 }
 function openFuelStation() {
@@ -5482,7 +5901,7 @@ function refuel(litres) {
     return false;
   }
   save.coins -= q.cost;
-  save.fuel = Math.min(FUEL_CAPACITY, save.fuel + q.amount);
+  save.fuel = Math.min(tankSize(), save.fuel + q.amount);
   finishFuelRoute();
   updateHUD();
   renderFuelStation();
@@ -5506,11 +5925,13 @@ function normaliseSave(input) {
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
   normaliseFleet(n);
+  normaliseProgress(n);
+  n.hasPeach = n.paint === 'peach' || n.hasPeach === true;
   n.engine = n.engine === 1.3 ? 1.3 : 1;
   n.fuel =
     typeof n.fuel === 'number' && Number.isFinite(n.fuel)
-      ? THREE.MathUtils.clamp(n.fuel, 0, FUEL_CAPACITY)
-      : FUEL_CAPACITY;
+      ? THREE.MathUtils.clamp(n.fuel, 0, tankSize(n))
+      : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
@@ -5590,7 +6011,7 @@ function normaliseSave(input) {
       n.orders.some((o) => o.id === n.fuelReturnId && o.state !== 'new'))
       ? n.fuelReturnId
       : null;
-  n.version = 3;
+  n.version = 4;
   return n;
 }
 function applySave() {
@@ -5635,7 +6056,7 @@ function applySave() {
 function savePayload() {
   return {
     ...save,
-    version: 3,
+    version: 4,
     orders: orders.map((o) => ({ ...o })),
     position: gameOver ? [-32, 34] : car ? [car.position.x, car.position.z] : null,
     yaw: gameOver ? 2.53 : yaw,
@@ -5930,7 +6351,7 @@ function addEvents() {
   };
   $('#fuelFive').onclick = () => refuel(5);
   $('#fuelTen').onclick = () => refuel(10);
-  $('#fuelFull').onclick = () => refuel(FUEL_CAPACITY);
+  $('#fuelFull').onclick = () => refuel(tankSize());
   $('#fuelClose').onclick = () => {
     finishFuelRoute();
     setModal(null);
@@ -6043,7 +6464,9 @@ function startGame() {
     showLetter(0);
     $('#letterText').insertAdjacentHTML(
       'beforeend',
-      '<br><br><b>⛽ 출발 연료 60 L · 1 L = 2 동전</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
+      '<br><br><b>⛽ 출발 연료 ' +
+        tankSize() +
+        ' L · 1 L = 2 동전</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
     );
   }
   if (!orders.some((o) => o.state !== 'new'))
@@ -6069,27 +6492,44 @@ function toggleMap() {
   syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
-  if(mapOpen){updateNavigation();if(!routePoints.length)drawMap();}
+  if (mapOpen) {
+    updateNavigation();
+    if (!routePoints.length) drawMap();
+  }
 }
-function openGarage() {
-  $('#garage .modalCard>p').textContent =
-    '차를 고르고 장비를 장착하세요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
-  const specs = [
+function garageStock() {
+  const office = save.officeLevel || 0;
+  return [
     [
       'capacity',
       '적재 공간',
-      save.capacity === 3 ? '3 → 5칸' : '5 → 8칸',
+      save.capacity === 8 ? '8칸' : save.capacity === 3 ? '3 → 5칸' : '5 → 8칸',
       save.capacity === 3 ? 90 : 180,
       save.capacity === 8,
     ],
     ['engine', '엔진 튜닝', '최고 속도 +30%', 120, save.engine > 1],
-    ['paint', '복숭아색 페인트', '차량 색상', 45, save.paint === 'peach'],
-    ['rack', '꽃무늬 루프랙', '랙 위 꽃 장식', 55, save.rack === 'flower'],
-    ['horn', '새소리 경적', '맑고 귀여운 경적', 40, save.horn === 'bird'],
+    ['tank', '대용량 탱크', '연료 한도 60 → 85 L', 145, save.tank],
+    ['economy', '절약형 연료 펌프', '연료 소비 20% 감소', 135, save.economy],
+    ['tires', '전천후 타이어', '빗길과 흙길 접지력 향상', 80, save.tires],
+    ['brakes', '강화 브레이크', '제동력 +35%', 75, save.brakes],
+    ['paint', '복숭아색 페인트', '민트색과 자유롭게 교체', 45, save.hasPeach],
+    ['rack', '꽃무늬 루프랙', '적재함 꽃 장식', 55, save.rack === 'flower'],
+    ['horn', '새소리 경적', '맑은 지저귐', 40, save.horn === 'bird'],
+    [
+      'officeLevel',
+      '우체국 ' + Math.min(office + 1, 2) + '단계',
+      office ? '황동 시계탑 · 삼색 지붕과 깃발' : '꽃 화단 · 새 우편함',
+      office ? 210 : 120,
+      office === 2,
+    ],
   ];
-  $('#garageItems').innerHTML = specs
-    .map(
-      ([k, a, b, c, owned]) =>
+}
+function openGarage() {
+  if($('#garage').classList.contains('hidden'))$('#garageScroll').scrollTop=0;
+  $('#garageItems').innerHTML = garageStock()
+    .map(([k, a, b, c, owned]) => {
+      const swap = k === 'paint' && owned;
+      return (
         '<div class="shopItem"><b>' +
         a +
         '</b><br><small>' +
@@ -6097,46 +6537,41 @@ function openGarage() {
         '</small><button data-k="' +
         k +
         '" ' +
-        (owned ? 'disabled' : '') +
+        (!swap && (owned || save.coins < c) ? 'disabled' : '') +
         '>' +
-        (owned ? '구매 완료' : c + '🪙') +
-        '</button></div>',
-    )
+        (swap
+          ? save.paint === 'mint'
+            ? '복숭아색으로'
+            : '민트색으로'
+          : owned
+            ? '보유 중'
+            : c + ' 동전') +
+        '</button></div>'
+      );
+    })
     .join('');
   $$('#garageItems button').forEach((b) => (b.onclick = () => buy(b.dataset.k)));
   renderFleet();
   setModal('garage');
 }
 function buy(k) {
-  const owned =
-    k === 'capacity'
-      ? save.capacity === 8
-      : k === 'engine'
-        ? save.engine > 1
-        : k === 'paint'
-          ? save.paint === 'peach'
-          : k === 'rack'
-            ? save.rack === 'flower'
-            : k === 'horn'
-              ? save.horn === 'bird'
-              : true;
-  if (owned) return false;
-  const cost = {
-    capacity: save.capacity === 3 ? 90 : 180,
-    engine: 120,
-    paint: 45,
-    rack: 55,
-    horn: 40,
-  }[k];
+  const item = garageStock().find((item) => item[0] === k);
+  if (!item) return false;
+  const swap = k === 'paint' && item[4];
+  if (item[4] && !swap) return false;
+  const cost = swap ? 0 : item[3];
   if (save.coins < cost) {
     tone('no');
-    notify('동전이 조금 더 필요해요');
     return false;
   }
   save.coins -= cost;
   if (k === 'capacity') save.capacity = save.capacity === 3 ? 5 : 8;
   else if (k === 'engine') save.engine = 1.3;
-  else save[k] = { paint: 'peach', rack: 'flower', horn: 'bird' }[k];
+  else if (k === 'officeLevel') save.officeLevel = (save.officeLevel || 0) + 1;
+  else if (k === 'paint') {
+    save.hasPeach = true;
+    save.paint = save.paint === 'peach' ? 'mint' : 'peach';
+  } else save[k] = { rack: 'flower', horn: 'bird' }[k] || true;
   applyCosmetics();
   persist();
   tone('coin');
@@ -6193,6 +6628,7 @@ function bubble(s) {
   setTimeout(() => b.remove(), 3500);
 }
 function setModal(id) {
+  if (id === 'pause') renderJournal();
   if (gameOver && id !== 'gameOver') return;
   ['pause', 'garage', 'letter', 'gameOver', 'fuelStation'].forEach((x) => {
     $('#' + x).classList.toggle('hidden', x !== id);
@@ -6230,8 +6666,8 @@ function drawMap() {
   const c = $('#mapCanvas');
   c.width = 900;
   grid.classList.remove('zoomed');
-  grid.scrollTop=0;
-  grid.scrollLeft=0;
+  grid.scrollTop = 0;
+  grid.scrollLeft = 0;
   c.onclick = (e) => {
     const b = c.getBoundingClientRect(),
       x = (e.clientX - b.left) / b.width,
@@ -6240,7 +6676,9 @@ function drawMap() {
     if (zoomed) {
       grid.scrollLeft = c.clientWidth * x - grid.clientWidth / 2;
       grid.scrollTop = c.clientHeight * y - grid.clientHeight / 2;
-    }else{grid.scrollLeft=grid.scrollTop=0;}
+    } else {
+      grid.scrollLeft = grid.scrollTop = 0;
+    }
   };
   c.height = 620;
   const ctx = c.getContext('2d'),
@@ -7373,6 +7811,45 @@ function runChecks() {
   });
   fresh();
   check('새 지역 6곳 양방향 주문·정차 지점',()=>scene.userData.outerDistrictIds.length===6&&scene.userData.outerDistrictIds.every(id=>zoneMarkers.has(id)&&regularTemplates.some(p=>p[0]===id)&&regularTemplates.some(p=>p[1]===id)));
+  check('연료·제동·접지·우체국 2단계와 무상 색상 변경',()=>{
+    at('post');save.coins=2000;openGarage();
+    const before=driveProfile('dirt',3,1,.1,save);
+    for(const id of ['tank','economy','tires','brakes','officeLevel','officeLevel','paint'])if(!buy(id))throw Error(id);
+    const after=driveProfile('dirt',3,1,.1,save),left=save.coins;
+    const ok=buy('paint')&&save.paint==='mint'&&save.coins===left&&!buy('officeLevel')&&tankSize()===85&&save.fuel===60&&after.braking>before.braking&&after.grip>before.grip&&Math.abs(after.fuel/before.fuel-.8)<.001&&!!spot('post').group.getObjectByName('officeClockTower');
+    setModal(null);
+    save.chapter=2;at('fuel');
+    const filled=openFuelStation()&&refuel(tankSize())&&save.fuel===85&&save.coins===left-50;
+    setModal(null);
+    const state=normaliseSave(savePayload());
+    endDrive('fuel');
+    const kept=save.tank&&save.fuel===85&&save.coins===0&&save.officeLevel===2&&save.hasPeach&&save.economy&&!save.regularDone;
+    resetCrash();
+    return ok&&filled&&kept&&state.fuel===85&&state.officeLevel===2;
+  });
+  fresh();applyCosmetics();
+  check('친밀도와 평판·발견·도장 기록 및 이전 저장 호환',()=>{
+    save=normaliseSave({mainDone:5,regularDone:1,paint:'peach',version:3,orders:[]});
+    if(save.friends.length!==people.length||!save.hasPeach||tankSize()!==60||save.officeLevel!==0||spot('post').group.getObjectByName('officeClockTower'))return false;
+    at('post'); visitPlace(nearSpot);visitPlace(nearSpot);
+    let earned;
+    for(let i=0;i<5;i++)earned=recordDelivery({person:1,to:'home1',kind:'fragile'},3,14);
+    const copy=normaliseSave(savePayload());
+    setModal('pause');
+    const ok=copy.explored.length===1&&copy.friends[1]===5&&copy.precise===5&&copy.intact===5&&earned.tip===5&&$('#journal').textContent.includes('금손 기사');
+    setModal(null);return ok;
+  });
+  fresh();
+  check('엔딩 후 섬 일주 중복 방지·저장 복귀·반복 보상',()=>{
+    save=normaliseSave({mainDone:15,orders:[]});orders=[];spawnOrders();
+    const ids=scene.userData.outerDistrictIds;
+    for(const id of [ids[0],...ids.slice(0,5)]) recordDelivery({to:id,person:3},0,0);
+    save=normaliseSave(savePayload());
+    if(save.stamps.length!==5||save.rounds!==0)return false;
+    const finale=recordDelivery({to:ids[5],person:3},0,0);
+    return finale.round&&finale.tip>=120&&save.rounds===1&&!save.stamps.length&&tourOffer(regularTemplates)===undefined;
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

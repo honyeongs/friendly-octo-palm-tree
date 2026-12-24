@@ -189,7 +189,7 @@ function selectVehicle(id) {
   persist();
   tone(purchased ? 'coin' : 'accept');
   updateHUD();
-  renderFleet();
+  openGarage();
   $('#fleetStatus').focus({ preventScroll: true });
   return true;
 }

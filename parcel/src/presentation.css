@@ -9,6 +9,28 @@
   --lift: 0 2px 0 #69523230,0 7px 19px #18363225;
   --edge: 16px;
 }
+#journal{margin:14px 0;border:1px solid #dad6c2;background:#fffef8;border-radius:14px;padding:14px}
+#journal p,#journal details{font-size:13px;margin:6px 0;line-height:1.55}
+#journal details{border-top:1px dashed #ded9c5;padding:7px 0 2px}
+#pause summary{cursor:pointer;font-weight:700}
+#journal span{display:inline-block;background:#f1eddf;padding:3px 6px;border-radius:5px;margin:2px;font-size:12px}
+#journal .inked{background:#1a6456;color:white}
+#journal .inked:before{content:'✓ '}
+.milestone{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px}
+.milestone small{text-align:right}
+.milestone span{color:#b04631}
+.tourCard{padding:10px;background:#f5edd6;border-radius:10px}
+#garage .modalCard{display:flex;flex-direction:column;overflow:hidden}
+#garage .modalCard>h2{font-size:clamp(17px,3vh,22px);margin:0 0 10px}
+#garage .modalCard>p,#garage .modalCard>br{display:none}
+#garageClose{align-self:stretch;flex:none;margin-top:12px}
+#garageScroll{overflow:auto;min-height:0;padding:0 6px 6px 0;scrollbar-width:thin;overscroll-behavior:contain}
+@media(max-width:490px){#garageItems{grid-template-columns:1fr}#garage .modalCard{padding:16px}}
+
+#garageItems .shopItem{display:flex;flex-direction:column;gap:6px;justify-content:space-between;align-items:flex-start}
+#garageItems br{display:none}
+#garageItems .shopItem button{margin:0}
+#garageItems button:disabled,#fleetPicker button:disabled{color:#536055;background:#ede8dc;opacity:1}
 .mapGrid{overflow:auto;display:flex;background:#85bdc8;overscroll-behavior:contain;align-items:center;justify-content:center}
 #mapCanvas{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block;flex:none}
 .mapGrid.zoomed{display:block}

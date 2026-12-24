@@ -37,9 +37,11 @@ function spawnOrders() {
       wantFar =
         save.chapter >= 2 &&
         !orders.some((o) => !o.main && (spot(o.to).z < -40 || spot(o.from).z < -40)),
-      p = (wantFar && far.length ? far : pool)[
-        save.regularIndex++ % (wantFar && far.length ? far.length : pool.length)
-      ];
+      p =
+        tourOffer(pool) ||
+        (wantFar && far.length ? far : pool)[
+          save.regularIndex++ % (wantFar && far.length ? far.length : pool.length)
+        ];
     const distance = Math.hypot(
       spot(p[0]).zone.x - spot(p[1]).zone.x,
       spot(p[0]).zone.z - spot(p[1]).zone.z,
@@ -161,7 +163,7 @@ function accept(id) {
   o.state = 'accepted';
   o.age = 0;
   selectedId = id;
-  if(innerWidth<=760&&!$('.phone').classList.contains('compact'))$('#phoneToggle').click();
+  if (innerWidth <= 760 && !$('.phone').classList.contains('compact')) $('#phoneToggle').click();
   tone('accept');
   spawnOrders();
   notify(spot(o.from).name + ' 앞 원 안에서 정차하세요');
@@ -211,7 +213,8 @@ function complete(o) {
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
   const extra = extraPay(o);
-  save.coins += o.tip + bonus + parking + extra;
+  const progress = recordDelivery(o, parking, extra);
+  save.coins += o.tip + bonus + parking + extra + progress.tip;
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -231,7 +234,7 @@ function complete(o) {
     if (save.mainDone === 15) {
       $('#letterFrom').textContent = '마지막 편지 · 우리 마을의 배달부';
       $('#letterText').textContent =
-        '열다섯 번의 배달이 마을을 다시 이어 주었어요. Little Parcel Co.의 문은 앞으로도 열려 있어요. 일반 배달과 밤의 축제를 자유롭게 즐겨 주세요.';
+        '열다섯 번의 배달이 마을을 다시 이어 주었어요. Little Parcel Co.의 문은 앞으로도 열려 있어요. 다음은 섬 일주예요. 외곽 여섯 곳에 한 번씩 배달할 때마다 120동전을 드려요. 메뉴의 배달 수첩에서 진행을 확인하세요.';
       setModal('letter');
     }
   }
@@ -240,15 +243,17 @@ function complete(o) {
     .forEach((r) => (r.userData.waveUntil = simTime + 3));
   syncParcels();
   confetti();
-  tone(o.main && save.mainDone%3===0?'unlock':'coin');
+  tone(o.main && save.mainDone % 3 === 0 ? 'unlock' : 'coin');
   bubble(people[o.person || 0][0] + ': ' + (o.main ? storyThanks(o) : lines[o.person || 0]));
   if (selectedId !== 'fuel') selectedId = null;
   spawnOrders();
   notify(
     '배달 완료! +' +
-      (o.tip + bonus + parking + extra) +
-      (extra ? ' · 특별 보너스 +' + extra : '') +
+      (o.tip + bonus + parking + extra + progress.tip) +
       '🪙' +
+      showMilestones(progress) +
+      (progress.tip ? ' · 이웃과 섬 보너스 +' + progress.tip : '') +
+      (extra ? ' · 특별 보너스 +' + extra : '') +
       (parking ? ' · 정밀 주차 +3' : '') +
       (bonus ? ' · 신속 배달 +' + bonus : ''),
   );
