@@ -22,7 +22,7 @@ function addVanTrim(body) {
   for (const side of [-1, 1]) {
     for (const z of [-1.3, 1.25]) {
       const arch = mesh(new THREE.TorusGeometry(0.64, 0.11, 7, 18, Math.PI), body.material);
-      arch.rotation.y = side * Math.PI / 2;
+      arch.rotation.y = (side * Math.PI) / 2;
       arch.position.set(side * 1.62, 0.61, z);
       trim.add(arch);
     }
@@ -40,19 +40,49 @@ function addVanTrim(body) {
     pot.add(blade);
     trim.add(pot);
     data.wipers.push(pot);
-    const stop = detail('brakeLight', [0.22, 0.26, 0.08], [1.09 * side, 1.23, -2.35], 0.06, 0xb33732);
-    const back = detail('reverseLight', [0.22, 0.12, 0.08], [1.09 * side, 0.99, -2.35], 0.045, 0xb2c5bd);
-    const signal = detail('turnLight', [0.22, 0.15, 0.08], [1.09 * side, 1.5, -2.35], 0.06, 0xc88732);
-    const front = detail('frontTurnLight', [0.2, 0.15, 0.08], [1.16 * side, 1.58, 2.31], 0.06, 0xc88732);
+    const stop = detail(
+      'brakeLight',
+      [0.22, 0.26, 0.08],
+      [1.09 * side, 1.23, -2.35],
+      0.06,
+      0xb33732,
+    );
+    const back = detail(
+      'reverseLight',
+      [0.22, 0.12, 0.08],
+      [1.09 * side, 0.99, -2.35],
+      0.045,
+      0xb2c5bd,
+    );
+    const signal = detail(
+      'turnLight',
+      [0.22, 0.15, 0.08],
+      [1.09 * side, 1.5, -2.35],
+      0.06,
+      0xc88732,
+    );
+    const front = detail(
+      'frontTurnLight',
+      [0.2, 0.15, 0.08],
+      [1.16 * side, 1.58, 2.31],
+      0.06,
+      0xc88732,
+    );
     data.lenses.push({ side, stop, back, signal, front });
   }
   // A soft oval stays visible on low settings, independent of the shadow map.
-  const shadow = mesh(new THREE.PlaneGeometry(4.9, 6.5), new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 v;void main(){vec2 p=2.*v-1.;float a=1.-smoothstep(.2,1.,dot(p,p));gl_FragColor=vec4(.105,.075,.04,.38*a);}',
-  }), false);
+  const shadow = mesh(
+    new THREE.PlaneGeometry(4.9, 6.5),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader:
+        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 v;void main(){vec2 p=2.*v-1.;float a=1.-smoothstep(.2,1.,dot(p,p));gl_FragColor=vec4(.105,.075,.04,.38*a);}',
+    }),
+    false,
+  );
   shadow.name = 'contactShadow';
   shadow.position.y = 0.095;
   shadow.rotation.x = -Math.PI / 2;
@@ -64,7 +94,9 @@ function animateVan() {
   const data = carVisual.userData;
   for (const { side, stop, signal, front, back } of data.lenses) {
     const flash = side * steer > 0.45 && Math.sin(simTime * 8) > 0;
-    stop.material.emissive.setHex(car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0);
+    stop.material.emissive.setHex(
+      car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0,
+    );
     back.material.emissive.setHex(speed < -0.1 ? 0xfffce2 : 0);
     signal.material.emissive.setHex(flash ? 0xffa918 : 0);
     front.material.emissive.copy(signal.material.emissive);
@@ -75,10 +107,15 @@ function animateVan() {
   data.cat.rotation.z = 0.055 * Math.sin(simTime * 2.6) - steer * 0.2;
   data.cat.rotation.y = Math.sin(simTime * 0.87) * 0.38;
   data.cat.position.y = 2.46 + Math.sin(simTime * 3.2) * 0.017;
-  const { x, z } = car.position, sx = Math.cos(yaw), sz = -Math.sin(yaw);
+  const { x, z } = car.position,
+    sx = Math.cos(yaw),
+    sz = -Math.sin(yaw);
   const crossSlope = (terrainHeight(x + sx, z + sz) - terrainHeight(x - sx, z - sz)) * 0.5;
   const grade = (terrainHeight(x - sz, z + sx) - terrainHeight(x + sz, z - sx)) * 0.5;
-  data.shadow.quaternion.setFromUnitVectors(data.shadowAxis, data.shadowNormal.set(-crossSlope, 1, -grade).normalize());
+  data.shadow.quaternion.setFromUnitVectors(
+    data.shadowAxis,
+    data.shadowNormal.set(-crossSlope, 1, -grade).normalize(),
+  );
 }
 function makeCar() {
   car = new THREE.Group();
@@ -100,6 +137,7 @@ function makeCar() {
     side.position.set(x, 2.47, 0.72);
     carVisual.add(side);
   }
+  carVisual.userData.vanCab = carVisual.children.filter((part) => part !== body);
   for (const x of [-1.58, 1.58])
     for (const z of [-1.3, 1.25]) {
       const pivot = new THREE.Group();
@@ -164,11 +202,13 @@ function makeCar() {
   }
   for (const x of [-1.08, 1.08]) {
     const rail = roundedBox(0.13, 0.2, 3.25, 0.04, C.wood);
+    rail.name = 'rackRail';
     rail.position.set(x, 3.22, -0.2);
     carVisual.add(rail);
   }
   for (let i = 0; i < 5; i++) {
     const slat = roundedBox(2.2, 0.12, 0.18, 0.025, C.wood);
+    slat.name = 'rackSlat';
     slat.position.set(0, 3.1, -1.55 + i * 0.65);
     carVisual.add(slat);
   }
@@ -221,15 +261,21 @@ function driveProfile(surface, slots, wet, slope, equipment) {
   const traction = equipment.tires ? 0.45 : 1;
   const grip = 1 - traction * (wet * 0.26 + (1 - ground.pace) * 0.45);
   const pace = 1 - (1 - ground.pace) * (equipment.tires ? 0.7 : 1);
-  return {
-    limit: (10 * equipment.engine * pace * (1 + Math.max(0, -grade) * 0.24)) / (1 + climb * 2.6),
-    acceleration: (5.8 * Math.sqrt(pace)) / ((1 + climb * 2.5) * mass),
-    gravity: grade * (grade < 0 ? 3.4 : 1.2),
-    braking: (6 * grip * (equipment.brakes ? 1.35 : 1)) / mass,
-    fuel: FUEL_PER_METRE * (ground.cost + Math.max(0, slope) * 3.8) * (equipment.economy ? 0.8 : 1),
-    grip,
-    ground,
-  };
+  return fleetHandling(
+    {
+      limit: (10 * equipment.engine * pace * (1 + Math.max(0, -grade) * 0.24)) / (1 + climb * 2.6),
+      acceleration: (5.8 * Math.sqrt(pace)) / ((1 + climb * 2.5) * mass),
+      gravity: grade * (grade < 0 ? 3.4 : 1.2),
+      braking: (6 * grip * (equipment.brakes ? 1.35 : 1)) / mass,
+      fuel:
+        FUEL_PER_METRE * (ground.cost + Math.max(0, slope) * 3.8) * (equipment.economy ? 0.8 : 1),
+      grip,
+      ground,
+    },
+    equipment,
+    climb,
+    slots,
+  );
 }
 function updateDrive(dt, input = null) {
   if (!running || paused || mapOpen || gameOver) return;
@@ -260,8 +306,7 @@ function updateDrive(dt, input = null) {
   const sharpStop = brake && !state.braking && velocity >= 7.5;
   state.braking = !!brake;
   if (!brake) speed += acc * dt * handling.acceleration;
-  if (Math.abs(speed) > 0.1 && !brake)
-    speed -= Math.sign(speed) * handling.gravity * dt;
+  if (Math.abs(speed) > 0.1 && !brake) speed -= Math.sign(speed) * handling.gravity * dt;
   if (!acc || brake) speed *= Math.exp(-2.4 * dt);
   if (brake) speed *= Math.exp(-handling.braking * dt);
   if (Math.abs(speed) < 0.035) speed = 0;
@@ -341,7 +386,11 @@ function updateDrive(dt, input = null) {
         Math.hypot(car.position.x - s.zone.x, car.position.z - s.zone.z) < 2.75,
     ) || null;
   updateService(dt);
-  if (save.quality !== 'low' && Math.abs(speed) > 3 && Math.random() < dt * (rain || surface !== 'road' ? 12 : 3)) {
+  if (
+    save.quality !== 'low' &&
+    Math.abs(speed) > 3 &&
+    Math.random() < dt * (rain || surface !== 'road' ? 12 : 3)
+  ) {
     const side = Math.random() < 0.5 ? -1.47 : 1.47;
     const x = car.position.x + side * Math.cos(yaw) - 1.4 * Math.sin(yaw);
     const z = car.position.z - side * Math.sin(yaw) - 1.4 * Math.cos(yaw);
@@ -397,6 +446,8 @@ function endDrive(reason) {
     paint: save.paint,
     rack: save.rack,
     horn: save.horn,
+    vehicle: save.vehicle,
+    ownedVehicles: save.ownedVehicles,
   };
   save = { ...defaults, ...retained, completed: [], orders: [], deliveryLog: [] };
   orders = [];
@@ -462,9 +513,17 @@ function syncParcels() {
   }
   orders
     .filter((o) => o.state === 'cargo')
-    .flatMap(o=>Array(o.slots||1).fill(o))
+    .flatMap((o) => Array(o.slots || 1).fill(o))
     .forEach((o, i) => {
-      const p = roundedBox(0.62, 0.52, 0.75, 0.07, ({fragile:C.rose,fresh:C.mint,night:0x7184ae,express:C.yellow,festival:C.peach})[o.kind]||0xc99b6b);
+      const p = roundedBox(
+        0.62,
+        0.52,
+        0.75,
+        0.07,
+        { fragile: C.rose, fresh: C.mint, night: 0x7184ae, express: C.yellow, festival: C.peach }[
+          o.kind
+        ] || 0xc99b6b,
+      );
       p.position.set(
         ((i % 3) - 1) * 0.69,
         3.24 + Math.floor(i / 6) * 0.57,
@@ -480,4 +539,5 @@ function applyCosmetics() {
   if (!carVisual) return;
   carVisual.getObjectByName('paint').material.color.set(save.paint === 'peach' ? C.peach : C.mint);
   rackFlowers.visible = save.rack === 'flower';
+  applyFleet();
 }

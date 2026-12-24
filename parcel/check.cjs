@@ -30,7 +30,7 @@ async function verify() {
         if (!full || r.finished || r.results.some((t) => !t.pass)) return r;
       },
       full,
-      { polling: 300, timeout: 150000 },
+      { polling: 300, timeout: 240000 },
     );
     const r = await result.jsonValue();
     console.log(

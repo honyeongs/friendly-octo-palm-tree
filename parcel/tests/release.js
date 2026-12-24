@@ -45,7 +45,7 @@ function driveRouteCheck(from, to, chapter) {
   speed = 0;
   steer = 0;
   keys = {};
-  car.position.set(from.x, 0, from.z);
+  placeOnGround(car,from.x,from.z);
   const route = findRoadRoute(car.position, to);
   if (route.length < 2) throw Error('경로 없음 ' + JSON.stringify(to));
   const goal = new THREE.Vector3(to.x, terrainHeight(to.x, to.z), to.z);
@@ -322,6 +322,16 @@ function runChecks() {
     at('meadow');waitService();return !orders.includes(o)&&save.regularDone===1;
   });
   fresh();
+  check('차고 구매·무료 재탑승·차종별 가속과 등판 성능',()=>{
+    at('post');save.coins=260;openGarage();
+    const profile=(vehicle)=>driveProfile('road',8,0,.16,{...save,vehicle});
+    const base=profile('van'),mini=profile('mini'),truck=profile('truck');
+    const ok=selectVehicle('mini')&&carVisual.getObjectByName('miniBody').visible&&selectVehicle('truck')&&normaliseSave(savePayload()).vehicle==='truck'&&selectVehicle('van')&&save.coins===0&&carVisual.userData.vanCab.every(m=>m.visible);
+    setModal(null);
+    return ok&&mini.braking>base.braking&&truck.limit>base.limit&&!selectVehicle('truck');
+  });
+  fresh();
+  check('새 지역 6곳 양방향 주문·정차 지점',()=>scene.userData.outerDistrictIds.length===6&&scene.userData.outerDistrictIds.every(id=>zoneMarkers.has(id)&&regularTemplates.some(p=>p[0]===id)&&regularTemplates.some(p=>p[1]===id)));
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {
@@ -1112,7 +1122,7 @@ async function runReleaseChecks() {
       progressAt = 0,
       attempt = 0;
     if (path.length < 2 && car.position.distanceTo(goal) > 2.6) throw Error('경로 없음 ' + id);
-    for (let frame = 0; frame < 10000; frame++) {
+    for (let frame = 0; frame < 18000; frame++) {
       if (gameOver)
         throw Error('주민 충돌로 주행 종료: ' + id + ' · ' + $('#gameOverMessage').textContent);
       while (index < path.length - 1 && car.position.distanceTo(path[index]) < 2.8) index++;
@@ -1148,7 +1158,7 @@ async function runReleaseChecks() {
           ) * (reverse ? -1 : 1),
         limit = distance < 5 ? Math.max(0.6, distance * 0.6) : Math.abs(heading) > 0.6 ? 1.8 : 4.5;
       let input = {
-        throttle: distance < 2.05 ? 0 : reverse ? (speed > -0.9 ? -1 : 0) : speed < limit ? 1 : 0,
+        throttle: distance < 2.05 ? 0 : reverse ? (speed > -Math.min(2.6,limit) ? -1 : 0) : speed < limit ? 1 : 0,
         turn,
         brake:
           distance < 2.05 ||
@@ -1196,11 +1206,11 @@ async function runReleaseChecks() {
       '주행 미완료 ' +
         JSON.stringify({
           id,
-          traffic: traffic.map((v) => [v.position.x, v.position.z]),
+          speed, paused, next:path[index]?.toArray(),distance:car.position.distanceTo(goal),
           at: car.position.toArray(),
           yaw,
           index,
-          path: path.map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
+          path: path.slice(Math.max(0,index-2),index+4).map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
         }),
     );
   }
@@ -1249,7 +1259,7 @@ async function runReleaseChecks() {
       stops: fuelStops,
     });
     const additional = [];
-    for (const id of [...scene.userData.newHomeIds, 'meadow']) {
+    for (const id of [...scene.userData.newHomeIds, 'meadow', ...scene.userData.outerDistrictIds]) {
       setModal(null);
       await fuelStop();
       const offer = () => orders.find((o) => !o.main && o.state === 'new' && o.to === id);
@@ -1270,8 +1280,8 @@ async function runReleaseChecks() {
       if (orders.includes(o)) throw Error('추가 집 배달 실패 ' + id);
     }
     results.push({
-      name: '추가 주택 6채·새 공원 실제 연속 수령/배달 주행',
-      pass: additional.length === 7,
+      name: '주택 6채·공원·외곽 6곳 연속 수령 및 배달',
+      pass: additional.length === 13,
       destinations: additional,
       totalMetres: Math.round(travelled),
       simulatedMinutes: +((totalFrames * 0.025) / 60).toFixed(1),

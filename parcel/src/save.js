@@ -11,6 +11,7 @@ function normaliseSave(input) {
   }
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
+  normaliseFleet(n);
   n.engine = n.engine === 1.3 ? 1.3 : 1;
   n.fuel =
     typeof n.fuel === 'number' && Number.isFinite(n.fuel)

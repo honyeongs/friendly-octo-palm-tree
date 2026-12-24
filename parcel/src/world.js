@@ -1,5 +1,6 @@
 function groundHeight(x, z) {
-  return 12 * THREE.MathUtils.smoothstep(x, 30, 49) * THREE.MathUtils.smoothstep(-z, 25, 58);
+  const start=THREE.MathUtils.lerp(30,14,THREE.MathUtils.smoothstep(-z,65,94));
+  return 12 * THREE.MathUtils.smoothstep(x, start, 49) * THREE.MathUtils.smoothstep(-z, 25, 58);
 }
 const TERRAIN_STEP = 1.5,
   terrainGrid = new Map();
@@ -638,6 +639,7 @@ function makeWorld() {
     (s.id.startsWith('home') ? addCottage : addBuilding)(s);
     decorateBuilding(s);
   }
+  makeOuterDistricts();
   const pond = mesh(new THREE.CircleGeometry(6.5, 40), mat(0x72bfc4, 0.25));
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(49, 0.025, 13);
@@ -807,6 +809,7 @@ function makeWorld() {
   makeHillStation();
   makeWalkingPark();
   makeExpandedDistrictDetails();
+  addOuterResidents();
   for (let i = 0; i < 9; i++) {
     const cloud = new THREE.Group();
     for (let j = 0; j < 4; j++)
@@ -823,7 +826,7 @@ function makeWorld() {
   makeWeather();
   makeTraffic();
   for (const [x, z, sx, sy, sz] of [
-    [-22, -59, 10, 4, 8],
+    [-27, -61, 5, 3, 5],
     [-65, -59, 11, 5, 7],
     [114, 2, 6, 3, 8],
     [-66, 17, 7, 4, 10],

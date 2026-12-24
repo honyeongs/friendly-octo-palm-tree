@@ -106,6 +106,13 @@ const goods = [
   '겨울 목도리 두 상자',
   '피크닉 바구니',
   '등대 렌즈',
+  '편백나무 책갈피',
+  '별자리 관측표',
+  '갓 짠 우유',
+  '풍차 방앗간 밀가루',
+  '바다 유리 장식',
+  '야영장 랜턴',
+  '햇밀 두 자루',
 ];
 const storyOrders = [
   {
@@ -220,7 +227,19 @@ const storyOrders = [
   },
 ];
 const regularTemplates = [
-  ['post','meadow',10,6],
+  ['book', 'forest', 3, 2],
+  ['forest', 'book', 12, 2],
+  ['post', 'camp', 17, 4],
+  ['camp', 'coast', 7, 6],
+  ['flower', 'farm', 6, 1],
+  ['farm', 'cafe', 14, 0],
+  ['cafe', 'coast', 2, 6],
+  ['coast', 'home5', 16, 1],
+  ['book', 'observatory', 13, 5],
+  ['observatory', 'home10', 7, 5],
+  ['farm', 'mill', 18, 4],
+  ['mill', 'bakery', 15, 0],
+  ['post', 'meadow', 10, 6],
   ['bakery', 'home1', 0, 0],
   ['flower', 'home2', 1, 1],
   ['cafe', 'park', 2, 6],

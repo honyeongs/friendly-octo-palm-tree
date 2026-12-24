@@ -16,6 +16,12 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (!o.main) {
+    const specialty = { 14: 'fresh', 15: 'bulk', 16: 'fragile', 17: 'fragile', 18: 'bulk' }[
+      goods.indexOf(o.item)
+    ];
+    if (specialty) return specialty;
+  }
   if (o.main)
     return [9, 10, 11].includes(o.mainIndex)
       ? 'festival'

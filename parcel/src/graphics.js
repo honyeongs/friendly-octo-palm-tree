@@ -844,7 +844,7 @@ function makeWeather() {
 function updateWeather(dt) {
   weatherTimer -= dt;
   if (weatherTimer <= 0) {
-    weatherTimer = 70 + Math.random() * 70;
+    weatherTimer = releaseTestDriving ? 105 : 70 + Math.random() * 70;
     rain = rain ? 0 : 1;
   }
   rainPoints.material.opacity = rain * 0.7;

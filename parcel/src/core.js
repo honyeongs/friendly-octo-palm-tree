@@ -278,6 +278,7 @@ function updateWorld(dt, t) {
   updateNature(dt);
   updateWeather(dt);
   updateTownWater();
+  updateOuterDistricts();
   updateTraffic(dt);
   scene.userData.ocean.material.uniforms.time.value = simTime;
   scene.userData.ocean.material.uniforms.night.value = nightValue;

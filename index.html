@@ -45,6 +45,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #4b8270;outline-off
   --lift: 0 2px 0 #69523230,0 7px 19px #18363225;
   --edge: 16px;
 }
+.mapGrid{overflow:auto;display:flex;background:#85bdc8;overscroll-behavior:contain;align-items:center;justify-content:center}
+#mapCanvas{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;display:block;flex:none}
+.mapGrid.zoomed{display:block}
+.mapGrid.zoomed #mapCanvas{width:max(170%,1100px);height:auto;max-width:none;max-height:none;cursor:zoom-out}
+@media(max-width:760px){.mapGrid:not(.zoomed) #mapCanvas{width:100%;max-height:100%}}
 #speedValue{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#183f3fe8;color:#fffbef;border:1px solid #ffffff78;border-radius:19px;min-width:96px;padding:6px 12px;text-align:center;font:700 14px/1.4 system-ui;pointer-events:none}
 .order [id^="condition-"]{color:#145650;background:#def0e4;padding:4px 7px;border-radius:8px;font-weight:600;margin-top:4px}
 @media(max-width:760px),(max-height:490px){#speedValue{display:none}}
@@ -524,6 +529,13 @@ const goods = [
   '겨울 목도리 두 상자',
   '피크닉 바구니',
   '등대 렌즈',
+  '편백나무 책갈피',
+  '별자리 관측표',
+  '갓 짠 우유',
+  '풍차 방앗간 밀가루',
+  '바다 유리 장식',
+  '야영장 랜턴',
+  '햇밀 두 자루',
 ];
 const storyOrders = [
   {
@@ -638,7 +650,19 @@ const storyOrders = [
   },
 ];
 const regularTemplates = [
-  ['post','meadow',10,6],
+  ['book', 'forest', 3, 2],
+  ['forest', 'book', 12, 2],
+  ['post', 'camp', 17, 4],
+  ['camp', 'coast', 7, 6],
+  ['flower', 'farm', 6, 1],
+  ['farm', 'cafe', 14, 0],
+  ['cafe', 'coast', 2, 6],
+  ['coast', 'home5', 16, 1],
+  ['book', 'observatory', 13, 5],
+  ['observatory', 'home10', 7, 5],
+  ['farm', 'mill', 18, 4],
+  ['mill', 'bakery', 15, 0],
+  ['post', 'meadow', 10, 6],
   ['bakery', 'home1', 0, 0],
   ['flower', 'home2', 1, 1],
   ['cafe', 'park', 2, 6],
@@ -953,6 +977,7 @@ function updateWorld(dt, t) {
   updateNature(dt);
   updateWeather(dt);
   updateTownWater();
+  updateOuterDistricts();
   updateTraffic(dt);
   scene.userData.ocean.material.uniforms.time.value = simTime;
   scene.userData.ocean.material.uniforms.night.value = nightValue;
@@ -1007,7 +1032,8 @@ function animate() {
 }
 
 function groundHeight(x, z) {
-  return 12 * THREE.MathUtils.smoothstep(x, 30, 49) * THREE.MathUtils.smoothstep(-z, 25, 58);
+  const start=THREE.MathUtils.lerp(30,14,THREE.MathUtils.smoothstep(-z,65,94));
+  return 12 * THREE.MathUtils.smoothstep(x, start, 49) * THREE.MathUtils.smoothstep(-z, 25, 58);
 }
 const TERRAIN_STEP = 1.5,
   terrainGrid = new Map();
@@ -1646,6 +1672,7 @@ function makeWorld() {
     (s.id.startsWith('home') ? addCottage : addBuilding)(s);
     decorateBuilding(s);
   }
+  makeOuterDistricts();
   const pond = mesh(new THREE.CircleGeometry(6.5, 40), mat(0x72bfc4, 0.25));
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(49, 0.025, 13);
@@ -1815,6 +1842,7 @@ function makeWorld() {
   makeHillStation();
   makeWalkingPark();
   makeExpandedDistrictDetails();
+  addOuterResidents();
   for (let i = 0; i < 9; i++) {
     const cloud = new THREE.Group();
     for (let j = 0; j < 4; j++)
@@ -1831,7 +1859,7 @@ function makeWorld() {
   makeWeather();
   makeTraffic();
   for (const [x, z, sx, sy, sz] of [
-    [-22, -59, 10, 4, 8],
+    [-27, -61, 5, 3, 5],
     [-65, -59, 11, 5, 7],
     [114, 2, 6, 3, 8],
     [-66, 17, 7, 4, 10],
@@ -2928,7 +2956,7 @@ function makeWeather() {
 function updateWeather(dt) {
   weatherTimer -= dt;
   if (weatherTimer <= 0) {
-    weatherTimer = 70 + Math.random() * 70;
+    weatherTimer = releaseTestDriving ? 105 : 70 + Math.random() * 70;
     rain = rain ? 0 : 1;
   }
   rainPoints.material.opacity = rain * 0.7;
@@ -3216,6 +3244,695 @@ function makePostalGreen() {
       addTree(x, z, 0.65, true);
 }
 
+// Bays are part of the road centreline. Keep a nine metre setback from every door.
+const outerDistricts = [
+  { id: 'forest', name: '여울 숲속 공방', x: -36, z: -56, c: 0x799e87, icon: '🪵', host: '나루' },
+  { id: 'camp', name: '솔숲 야영장', x: -26, z: -85, c: 0xe29c62, icon: '⛺', host: '산이' },
+  { id: 'farm', name: '해솔 농장', x: 10, z: 52, c: 0xc96a58, icon: '🌾', host: '해솔' },
+  {
+    id: 'coast',
+    name: '조개 해변 안내소',
+    x: 35,
+    z: 72,
+    c: 0x60b9be,
+    icon: '🐚',
+    host: '바다',
+    facing: Math.PI,
+  },
+  {
+    id: 'mill',
+    name: '달맞이 풍차',
+    x: 24,
+    z: -55,
+    c: 0xd6976c,
+    icon: '🌻',
+    host: '다온',
+    facing: -Math.PI / 2,
+    unlock: 2,
+  },
+  {
+    id: 'observatory',
+    name: '별빛 천문대',
+    x: 58,
+    z: -113,
+    c: 0x7e93bf,
+    icon: '🔭',
+    host: '별이',
+    unlock: 2,
+  },
+];
+
+function makeOuterDistricts() {
+  const route = (points, width = 9, kind = 'road') =>
+    addRoad(points, width, C.road, ROAD_Y, true, kind);
+  // Stay on the west bank. The workshop and campsite share a single forest circuit.
+  route([
+    [-35, -9],
+    [-25, -12],
+    [-18, -21],
+    [-15, -31],
+    [-15, -42],
+  ]);
+  route(
+    [
+      [-15, -42],
+      [-23, -46],
+      [-36, -47],
+      [-44, -49],
+      [-48, -56],
+      [-45, -64],
+      [-37, -71],
+      [-26, -76],
+      [-18, -75],
+      [-14, -68],
+      [-14, -56],
+      [-15, -42],
+    ],
+    8.5,
+    'dirt',
+  );
+  // The south coast connects the existing town loop to the park entrance.
+  route([
+    [-8, 38],
+    [-5, 48],
+    [2, 57],
+    [10, 61],
+    [22, 63],
+    [35, 63],
+    [47, 62],
+    [58, 57],
+    [65, 47],
+    [65, 37],
+    [62, 29],
+  ]);
+  // Both highland entrances lie north of the repaired bridge.
+  route(
+    [
+      [17, -20],
+      [16, -32],
+      [15, -44],
+      [15, -55],
+      [15, -69],
+      [16, -80],
+    ],
+    9,
+    'dirt',
+  );
+  route([
+    [16, -80],
+    [17, -91],
+    [23, -99],
+    [35, -104],
+    [46, -104],
+    [58, -104],
+    [69, -104],
+    [78, -101],
+    [81, -94],
+    [81, -87],
+    [80, -83],
+  ]);
+
+  scene.userData.outerDistrictIds = outerDistricts.map((s) => s.id);
+  for (const site of outerDistricts) {
+    const s = { unlock: 1, facing: 0, ...site };
+    s.zone = {
+      x: s.x + Math.round(9 * Math.sin(s.facing)),
+      z: s.z + Math.round(9 * Math.cos(s.facing)),
+    };
+    spots.push(s);
+    const group = placeOnGround(new THREE.Group(), s.x, s.z);
+    group.name = s.name;
+    group.rotation.y = s.facing;
+    Object.assign(group.userData, { facadeRefined: true, kind: s.id });
+    s.group = group;
+    scene.add(group);
+    addRoad(
+      [
+        [s.x, s.z],
+        [s.zone.x, s.zone.z],
+      ],
+      2.2,
+      0xe1d1ae,
+      0.018,
+      false,
+    );
+    makeDistrictLandmark(s);
+  }
+}
+
+// Add after the original residents and before makeDetails fits limbs and animations.
+function addOuterResidents() {
+  for (const { id } of outerDistricts) {
+    const s = spot(id);
+    const pos = s.group.localToWorld(new THREE.Vector3(id === 'forest' ? -4.8 : 4.8, 0, 1.95));
+    addResident(s.host, pos.x, pos.z, s.c);
+    const host = residents.at(-1);
+    host.rotation.y = s.facing;
+    host.userData.site = id;
+  }
+}
+
+function makeDistrictLandmark(s) {
+  const g = s.group,
+    ivory = C.cream,
+    timber = 0x83563d;
+  const add = (object, x, y, z) => {
+    object.position.set(x, y, z);
+    g.add(object);
+    return object;
+  };
+  const solid = (x, z, r) => {
+    const p = g.localToWorld(new THREE.Vector3(x, 0, z));
+    colliders.push({ x: p.x, z: p.z, r });
+  };
+  const drum = (x, y, z, top, base, h, color, sides = 16) =>
+    add(mesh(new THREE.CylinderGeometry(top, base, h, sides), mat(color)), x, y, z);
+  const trim = [],
+    windows = [];
+  const board = (x, y, z, w, h, d, color, roll = 0) => trim.push([x, y, z, w, h, d, color, roll]);
+  const pane = (x, y, z, width, height) => {
+    board(x, y, z, width + 0.22, height + 0.22, 0.16, ivory);
+    windows.push([x, y, z + 0.1, width, height, 0.1, 0x92c7cf, 0]);
+    board(x, y, z + 0.17, 0.08, height, 0.07, ivory);
+    board(x, y, z + 0.17, width, 0.08, 0.07, ivory);
+  };
+  const label = (height, depth, width = 4) => {
+    board(0, height, depth, width + 0.14, 0.85, 0.15, timber);
+    add(flatSign(s.name, width, 0.72), 0, height, depth + 0.09);
+  };
+  const door = (z) => {
+    board(0, 1.3, z, 1.65, 2.6, 0.18, ivory);
+    board(0, 1.21, z + 0.09, 1.41, 2.42, 0.15, timber);
+    board(0.48, 1, z + 0.21, 0.12, 0.12, 0.1, C.yellow);
+    pane(0, 1.8, z + 0.17, 0.82, 0.65);
+  };
+  const pine = (x, z, h) => {
+    drum(x, h * 0.23, z, 0.18, 0.3, h * 0.46, timber, 7);
+    for (let i = 0; i < 3; i++)
+      drum(
+        x,
+        h * (0.43 + i * 0.19),
+        z,
+        0,
+        h * (0.31 - 0.051 * i),
+        h * 0.44,
+        [0x3f765e, 0x528763, 0x75a273][i],
+        8,
+      );
+    solid(x, z, 0.52);
+  };
+
+  if (s.id === 'forest' || s.id === 'farm') {
+    const barn = s.id === 'farm',
+      height = barn ? 5.1 : 4.25;
+    add(roundedBox(6.8, height, 5, 0.14, s.c), 0, height / 2, 0);
+    for (const x of [-1.6, 1.6]) solid(x, 0, 2.73);
+    const roof = add(pitchedRoof(barn ? 0x565f66 : 0x416454), 0, height, 0);
+    roof.scale.set(0.94, barn ? 0.98 : 0.69, 0.84);
+    for (let side of [-1, 1]) {
+      const rise = 2.6 * roof.scale.y;
+      board(
+        2 * side,
+        height + rise / 2,
+        3.17,
+        Math.hypot(4, rise),
+        0.23,
+        0.16,
+        ivory,
+        -side * Math.atan2(rise, 4),
+      );
+      board(3.32 * side, height / 2, 2.54, 0.2, height, 0.16, ivory);
+      pane(side * 2.35, 2.12, 2.58, 1.13, 1.39);
+    }
+    if (barn) {
+      for (let side of [-1, 1]) {
+        board(side * 0.76, 1.65, 2.65, 1.47, 3.3, 0.18, timber);
+        board(side * 0.76, 1.65, 2.77, 0.16, 3.54, 0.09, ivory, -side * 0.41);
+      }
+      pane(0, 5.91, 3.17, 1.22, 0.94);
+      label(4.1, 2.69);
+      drum(-5.05, 3.3, -0.7, 1.38, 1.38, 6.6, 0xc8ccc0);
+      drum(-5.05, 7.2, -0.7, 0, 1.55, 1.2, 0x596970);
+      for (const y of [0.5, 2.4, 4.3, 6.2]) drum(-5.05, y, -0.7, 1.41, 1.41, 0.12, ivory);
+      solid(-5.05, -0.7, 1.4);
+      for (const x of [4.55, 6.1]) {
+        board(x, 0.07, -1.6, 1.29, 0.19, 4.3, 0x986848);
+        for (const z of [-3.1, -2.1, -1.1, -0.1]) {
+          ellipsoid(g, [0.47, 0.36, 0.46], [x, 0.43, z], 0xe99b43);
+          board(x, 0.8, z, 0.14, 0.23, 0.15, 0x658241, 0.32);
+        }
+      }
+    } else {
+      door(2.58);
+      label(3.56, 2.76);
+      for (let i = 0; i < 9; i++) board(0, 0.34 + i * 0.45, -2.52, 7.03, 0.39, 0.17, 0x9e7055);
+      pine(-5.5, -2.4, 7.8);
+      pine(-8.2, -1.3, 5.8);
+      for (const [x, y] of [
+        [4.3, 0.47],
+        [5.23, 0.47],
+        [4.76, 1.26],
+      ]) {
+        drum(x, y, 0, 0.46, 0.46, 3.9, timber, 10).rotation.x = Math.PI / 2;
+        drum(x, y, 1.96, 0.36, 0.36, 0.04, 0xe4bf8d).rotation.x = Math.PI / 2;
+      }
+      solid(4.76, 0.94, 1.06);
+      solid(4.76, -0.94, 1.06);
+    }
+  } else if (s.id === 'camp') {
+    const tent = add(pitchedRoof(s.c), 0, 0.1, 0);
+    tent.scale.set(0.82, 1.63, 0.83);
+    const flap = add(pitchedRoof(0x654b3a), 0, 0.1, 3.12);
+    flap.scale.set(0.39, 1.13, 0.014);
+    for (const side of [-1, 1]) {
+      board(1.74 * side, 2.2, 3.2, 0.14, 5.6, 0.17, ivory, side * 0.69);
+      board(side * 1.73, 1.69, 3.34, 0.13, 3.38, 0.13, timber);
+      solid(side * 1.3, 0, 2.77);
+    }
+    label(3.33, 3.34, 3.6);
+    pine(-5.7, -2.1, 7.9);
+    pine(-7.7, 1.1, 5.6);
+    pine(5.7, -2.4, 6.5);
+    const fire = drum(-5.1, 0.48, 2.15, 0.15, 0.55, 0.82, 0xff9e4f, 7);
+    fire.userData.lamp = true;
+    solid(-5.1, 2.15, 1.12);
+    for (let j = 0; j < 9; j++) {
+      const a = (j * 2 * Math.PI) / 9;
+      drum(
+        -5.1 + 0.92 * Math.cos(a),
+        0.18,
+        2.15 + 0.92 * Math.sin(a),
+        0.28,
+        0.34,
+        0.4,
+        0x998b7f,
+        7,
+      );
+    }
+  } else if (s.id === 'coast') {
+    add(roundedBox(5.6, 3.5, 4, 0.12, s.c), 0, 1.8, 0);
+    solid(0, 0, 3);
+    board(0, 3.63, 0, 6.2, 0.32, 4.7, ivory);
+    pane(0, 1.95, 2.08, 4.55, 1.42);
+    board(0, 1.19, 2.3, 4.98, 0.22, 0.81, timber);
+    for (let i = -4; i <= 4; i++) {
+      const stripe = i % 2 ? ivory : 0xe77563;
+      board(i * 0.64, 3.16, 2.58, 0.64, 0.16, 1.24, stripe);
+      board(i * 0.64, 2.98, 3.16, 0.64, 0.31, 0.12, stripe);
+    }
+    label(3.99, 2.31, 4.65);
+    for (const side of [-1, 1]) {
+      const x = side * 6.2;
+      drum(x, 1.49, -1.1, 0.07, 0.1, 3, ivory, 8);
+      drum(x, 3.26, -1.1, 0.11, 1.91, 0.89, side === 1 ? C.yellow : C.rose, 10);
+      board(x, 0.45, -0.23, 2.25, 0.17, 0.76, ivory);
+      for (const dx of [-0.82, 0.82]) board(x + dx, 0.22, -0.23, 0.15, 0.44, 0.6, timber);
+      solid(x, -0.51, 1.16);
+    }
+    const buoy = add(
+      mesh(new THREE.TorusGeometry(0.51, 0.15, 8, 20), mat(0xea614b)),
+      -2.17,
+      1.14,
+      2.85,
+    );
+    buoy.rotation.z = 0.28;
+  } else if (s.id === 'mill') {
+    drum(0, 3.95, 0, 2.36, 3.18, 7.9, 0xf4dfb9);
+    drum(0, 8.86, 0, 0.35, 2.92, 2.32, 0xa95245);
+    drum(0, 3.97, 0, 2.91, 2.96, 0.28, timber);
+    solid(0, 0, 3.18);
+    door(3.09);
+    label(3.26, 2.94);
+    const rotor = add(new THREE.Group(), 0, 7.24, 3.33);
+    scene.userData.millRotor = rotor;
+    drum(0, 7.24, 2.93, 0.38, 0.38, 1.64, timber).rotation.x = Math.PI / 2;
+    for (let i = 0; i < 4; i++) {
+      const blade = new THREE.Group();
+      blade.rotation.z = (Math.PI * i) / 2;
+      const spar = mesh(new THREE.BoxGeometry(0.15, 4.02, 0.17), mat(timber));
+      spar.position.y = 2.01;
+      const sail = mesh(new THREE.BoxGeometry(0.88, 2.8, 0.12), mat(ivory));
+      sail.position.set(0.49, 2.5, 0);
+      blade.add(spar, sail);
+      rotor.add(blade);
+    }
+    for (let i = 0; i < 3; i++) {
+      const bale = drum(
+        -4.65,
+        i === 2 ? 2.23 : 0.82,
+        i === 2 ? 0 : i ? 0.83 : -0.83,
+        0.82,
+        0.82,
+        2.04,
+        C.yellow,
+        12,
+      );
+      bale.rotation.z = Math.PI / 2;
+    }
+    solid(-4.65, 0, 1.46);
+  } else if (s.id === 'observatory') {
+    drum(0, 2.44, 0, 3.66, 3.66, 4.88, 0xe4dccc, 24);
+    solid(0, 0, 3.66);
+    door(3.63);
+    label(3.46, 3.66);
+    const dome = new THREE.SphereGeometry(3.67, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+    add(mesh(dome, mat(s.c)), 0, 4.88, 0);
+    for (const y of [0.32, 4.21, 4.94]) drum(0, y, 0, 3.79, 3.79, 0.24, 0x4c617f, 24);
+    const tube = add(new THREE.Group(), 0, 4.9, 0);
+    tube.rotation.set(0.86, -0.48, 0, 'YXZ');
+    for (const [length, r, y, color] of [
+      [3.2, 0.68, 4.15, ivory],
+      [0.53, 0.84, 5.65, C.ink],
+      [0.1, 0.69, 5.93, C.sky],
+    ]) {
+      const part = mesh(new THREE.CylinderGeometry(r, r, length, 18), mat(color, 0.35));
+      part.position.y = y;
+      if (color === C.sky) part.userData.lamp = true;
+      tube.add(part);
+    }
+    for (const side of [-1, 1]) {
+      const glass = mesh(new THREE.CircleGeometry(0.55, 16), mat(C.sky));
+      const rim = mesh(new THREE.TorusGeometry(0.56, 0.1, 8, 16), mat(0x4c617f));
+      glass.userData.window = true;
+      for (const p of [glass, rim]) {
+        add(p, side * 2.51, 2.32, 2.78);
+        p.rotation.y = side * 0.73;
+      }
+    }
+  }
+  // Batch boards per building so camera fading stays local to this landmark.
+  for (const parts of [trim, windows]) {
+    if (!parts.length) continue;
+    const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(), mat(0xffffff), parts.length);
+    parts.forEach(([x, y, z, w, h, d, color, angle], i) => {
+      tempDummy.position.set(x, y, z);
+      tempDummy.rotation.set(0, 0, angle);
+      tempDummy.scale.set(w, h, d);
+      tempDummy.updateMatrix();
+      batch.setMatrixAt(i, tempDummy.matrix);
+      batch.setColorAt(i, new THREE.Color(color));
+    });
+    batch.userData.window = parts === windows;
+    batch.castShadow = batch.receiveShadow = true;
+    g.add(batch);
+  }
+}
+
+function updateOuterDistricts() {
+  const rotor = scene.userData.millRotor;
+  if (rotor) rotor.rotation.z = 0.42 + simTime * 0.26;
+}
+
+const fleetModels = [
+  { id: 'van', name: '우체국 밴', price: 0, note: '기본형 · 평지에서 가장 빠른 차' },
+  { id: 'mini', name: '골목 미니', price: 100, note: '가속 +22% · 제동 +15% · 최고 속도 −12%' },
+  {
+    id: 'truck',
+    name: '솔바람 트럭',
+    price: 160,
+    note: '짐이 무겁거나 경사가 가파를수록 유리 · 평지 최고 속도 −6%',
+  },
+];
+
+function normaliseFleet(state) {
+  const owned = Array.isArray(state.ownedVehicles) ? state.ownedVehicles : [];
+  state.ownedVehicles = fleetModels
+    .filter((model) => model.id === 'van' || owned.includes(model.id))
+    .map((model) => model.id);
+  if (!state.ownedVehicles.includes(state.vehicle)) state.vehicle = 'van';
+}
+
+// All three share the same wheelbase, tank and cargo slots. The truck's low gear
+// reduces the load and slope penalties without letting an uphill run beat a flat one.
+function fleetHandling(profile, equipment, climb, slots) {
+  if (equipment.vehicle === 'mini') {
+    profile.limit *= 0.88;
+    profile.acceleration *= 1.22;
+    profile.braking *= 1.15;
+  } else if (equipment.vehicle === 'truck') {
+    const load = (1 + slots * 0.025) / (1 + slots * 0.004);
+    profile.limit *= (0.94 * (1 + climb * 2.6)) / (1 + climb * 1.25);
+    profile.acceleration *= (0.92 * load * (1 + climb * 2.5)) / (1 + climb * 1.15);
+    profile.braking *= load;
+  }
+  return profile;
+}
+
+// Only the upper coachwork changes. The animated wipers, lamps, mirrors, cat,
+// wheel arches and parcel meshes stay attached to their original objects.
+function makeFleetBody(id) {
+  const group = new THREE.Group();
+  group.name = id + 'Body';
+  const paint = carVisual.getObjectByName('paint').material;
+  const truck = id === 'truck';
+  const dark = 0x315960,
+    honey = 0xe5a44c,
+    glass = 0x537b81;
+  function panel(name, color, size, x, y, z, r = 0.035) {
+    const part = roundedBox(...size, r, color === paint ? C.mint : color);
+    if (color === paint) {
+      part.material.dispose();
+      part.material = paint;
+    }
+    part.name = name;
+    part.position.set(x, y, z);
+    group.add(part);
+    return part;
+  }
+  const roof = truck ? dark : honey;
+  panel('shortCab', truck ? paint : C.cream, [2.55, 0.86, 1.58], 0, 2.48, 0.97, 0.18);
+  panel('windshield', glass, [2.19, 0.6, 0.07], 0, 2.47, 1.86, 0.08);
+  panel('cabRoof', roof, [2.77, 0.14, 1.94], 0, 2.98, 0.98, 0.065);
+  panel('backWindow', glass, [1.92, 0.51, 0.055], 0, 2.54, 0.074, 0.07);
+  for (const side of [-1, 1]) {
+    panel('cabWindow', 0x608c92, [0.06, 0.58, 1.23], side * 1.365, 2.47, 0.96, 0.025);
+    panel('sideSill', roof, [0.07, 0.065, 1.6], side * 1.39, 2.13, 0.97, 0.02);
+    panel('visor', C.cream, [0.34, 0.07, 0.18], side * 0.9, 2.87, 1.93, 0.025);
+  }
+  if (truck) {
+    // High-sided canvas box with a cream shutter, steel bindings and a postal crest.
+    panel('freightBox', dark, [2.78, 1.23, 2.12], 0, 2.72, -1.16, 0.085);
+    panel('shutter', C.cream, [2.36, 1.02, 0.06], 0, 2.71, -2.28);
+    for (const y of [2.35, 2.55, 2.75, 2.95, 3.15])
+      panel('shutterSlat', 0xd9cdaf, [2.27, 0.019, 0.02], 0, y, -2.322, 0.008);
+    for (const side of [-1, 1]) {
+      const x = side * 1.44;
+      panel('sideCanvas', C.cream, [0.046, 0.98, 1.92], x, 2.72, -1.16, 0.018);
+      panel('freightStripe', honey, [0.05, 0.16, 1.92], x + side * 0.032, 2.56, -1.16, 0.02);
+      for (const z of [-2.06, -1.16, -0.26])
+        panel('binding', dark, [0.07, 1.17, 0.065], x + side * 0.048, 2.75, z, 0.02);
+      panel('cornerGuard', honey, [0.115, 1.02, 0.09], 1.29 * side, 2.72, -2.26);
+      panel('latch', dark, [0.085, 0.88, 0.045], 0.91 * side, 2.71, -2.34, 0.02);
+      panel('latchHandle', honey, [0.22, 0.07, 0.03], 0.85 * side, 2.57, -2.38, 0.018);
+    }
+    panel('postalSeal', 0xb34f35, [1.07, 0.68, 0.018], 0, 2.72, -2.34, 0.042);
+    panel('mail', C.cream, [0.69, 0.4, 0.01], 0, 2.72, -2.37, 0.021);
+    for (const side of [-1, 1])
+      panel(
+        'envelopeFlap',
+        0xb34f35,
+        [0.39, 0.043, 0.01],
+        side * 0.158,
+        2.79,
+        -2.39,
+        0.01,
+      ).rotation.z = side * 0.57;
+  } else {
+    // Open pickup bed, individual timber planks and a striped tailgate.
+    for (let i = -3; i <= 3; i++)
+      panel(
+        'bedPlank',
+        i % 2 ? 0xb37a4c : 0xc8915e,
+        [0.354, 0.06, 2.08],
+        i * 0.36,
+        2.156,
+        -1.09,
+        0.012,
+      );
+    panel('tailgate', paint, [2.63, 0.42, 0.13], 0, 2.27, -2.19, 0.05);
+    panel('tailCap', honey, [2.75, 0.07, 0.15], 0, 2.51, -2.19, 0.025);
+    panel('tailHandle', dark, [0.52, 0.1, 0.04], 0, 2.34, -2.29);
+    for (const side of [-1, 1]) {
+      panel('bedSide', paint, [0.16, 0.42, 2.17], 1.27 * side, 2.28, -1.1, 0.06);
+      panel('bedStripe', C.cream, [0.04, 0.12, 2.02], side * 1.39, 2.29, -1.1, 0.018);
+      for (let i = 0; i < 3; i++)
+        panel(
+          'tailStripe',
+          C.cream,
+          [0.12, 0.26, 0.03],
+          side * (0.57 + i * 0.23),
+          2.28,
+          -2.29,
+          0.015,
+        ).rotation.z = side * 0.43;
+    }
+  }
+  for (const side of [-1, 1])
+    panel(
+      'cargoRail',
+      truck ? C.wood : honey,
+      [0.14, 0.11, 2.14],
+      side * 1.27,
+      truck ? 3.41 : 2.52,
+      -1.14,
+      0.035,
+    );
+  carVisual.add(group);
+  return group;
+}
+
+function applyFleet() {
+  normaliseFleet(save);
+  const data = carVisual.userData,
+    id = save.vehicle;
+  if (data.vehicle === id) return;
+  if (!data.fleet) {
+    data.fleet = new Map();
+    const trim = carVisual.getObjectByName('coachwork');
+    const original = new Set(['rearGlass', 'rackRail', 'rackSlat', 'creamRoof', 'rearPane']);
+    data.vanParts = [
+      ...data.vanCab,
+      ...[...carVisual.children, ...trim.children].filter((part) => original.has(part.name)),
+    ];
+  }
+  const van = id === 'van',
+    truck = id === 'truck';
+  for (const part of data.vanParts) part.visible = van;
+  if (!van && !data.fleet.has(id)) data.fleet.set(id, makeFleetBody(id));
+  for (const [model, body] of data.fleet) body.visible = model === id;
+  // The existing parcels are arranged three across, two rows deep, with a second layer.
+  // Move their parent to preserve the pickup animation and avoid touching active orders.
+  const scale = van ? 1 : 0.92;
+  const floor = van ? 3.172 : truck ? 3.38 : 2.196;
+  parcelGroup.scale.set(van ? 0.95 : scale, scale, scale);
+  parcelGroup.position.set(0, floor - 2.948 * scale, van ? 0 : -0.54);
+  rackFlowers.scale.set(1, 1, van ? 1 : 0.71);
+  rackFlowers.position.set(van ? 0 : -0.11, van ? 0 : truck ? 0.17 : -0.72, van ? 0 : -1.04);
+  data.vehicle = id;
+}
+
+function selectVehicle(id) {
+  const model = fleetModels.find((entry) => entry.id === id);
+  if (
+    !model ||
+    id === save.vehicle ||
+    !running ||
+    gameOver ||
+    $('#garage').classList.contains('hidden') ||
+    Math.abs(speed) > 0.12 ||
+    planarDistance(car.position, spot('post').zone) >= 2.75
+  )
+    return false;
+  const purchased = !save.ownedVehicles.includes(id);
+  if (purchased && save.coins < model.price) return false;
+  if (purchased) {
+    save.coins -= model.price;
+    save.ownedVehicles.push(id);
+  }
+  save.vehicle = id;
+  applyCosmetics();
+  persist();
+  tone(purchased ? 'coin' : 'accept');
+  updateHUD();
+  renderFleet();
+  $('#fleetStatus').focus({ preventScroll: true });
+  return true;
+}
+
+function fleetIllustration(id) {
+  const paint = save.paint === 'peach' ? '#eeab7b' : '#79bba4';
+  const cab =
+    id === 'van'
+      ? '<rect x="13" y="10" width="71" height="25" rx="8" fill="#fff7db"/><path d="M19 16h19v12H19zm25 0h14v12H44zm20 0h12l4 12H64Z" fill="#507680"/><path d="M24 6h48" stroke="#a57047" stroke-width="4"/>'
+      : '<path d="M56 32V12h22l8 20" fill="#fff7db"/><path d="M61 17h14l5 11H61Z" fill="#507680"/><path d="M55 12h25" stroke-width="4" stroke="' +
+        (id === 'truck' ? '#315960' : '#e5a44c') +
+        '"/>';
+  const bed =
+    id === 'truck'
+      ? '<rect x="9" y="5" width="45" height="31" rx="3" fill="#315960"/><path fill="#fff7db" d="M13 9h37v19H13Z"/><path stroke="#e5a44c" stroke-width="4" d="M13 23H50"/><path d="M32 8v22" stroke="#315960" stroke-width="4"/>'
+      : id === 'mini'
+        ? '<path d="M21 15h18v16H21Z" fill="#c38c59"/><path d="M30 15v10" stroke="#fff0cc" stroke-width="4"/><rect x="10" y="24" width="44" height="11" fill="' +
+          paint +
+          '"/><path d="M9 24h46" stroke="#e5a44c" stroke-width="3"/>'
+        : '';
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 100 56" width="80" height="45">' +
+    '<ellipse cx="50" cy="49" rx="46" ry="4" fill="#214e4926"/>' +
+    cab +
+    bed +
+    '<rect x="9" y="30" width="82" height="15" rx="5" fill="' +
+    paint +
+    '"/>' +
+    '<path stroke="#fff4d3" stroke-width="5" d="M85 35h6"/><path stroke="#ac492f" stroke-width="4" d="M9 35h4"/>' +
+    '<g fill="#fffbef" stroke="#304947" stroke-width="5"><circle cx="25" cy="44" r="6"/><circle cx="74" cy="44" r="6"/></g></svg>'
+  );
+}
+
+function renderFleet() {
+  normaliseFleet(save);
+  let picker = $('#fleetPicker');
+  if (!picker) {
+    picker = document.createElement('section');
+    picker.id = 'fleetPicker';
+    picker.setAttribute('aria-label', '차량 선택');
+    $('#garageItems').before(picker);
+  }
+  const current = fleetModels.find((model) => model.id === save.vehicle);
+  picker.innerHTML =
+    '<style>' +
+    '#fleetPicker {margin:0 0 16px}' +
+    '#fleetPicker .fleetRow {display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px dashed #d6cfb7}' +
+    '#fleetPicker .fleetRow div {flex:1;min-width:0}' +
+    '#fleetPicker small {display:block;line-height:1.55;font-size:12px}' +
+    '#fleetPicker button {padding:9px;font-size:13px;min-width:78px;min-height:42px}' +
+    '#fleetPicker button:disabled {background:#ede7d8;color:#685e4e;box-shadow:none}' +
+    '#fleetPicker [aria-pressed=true]:disabled {color:#17544c;background:#c9eadc}' +
+    '#fleetStatus {display:block;background:#e5f1e6;padding:9px 12px;border-radius:10px;font-size:14px}' +
+    '@media(max-width:460px){#fleetPicker svg {width:53px}#fleetPicker .fleetRow {gap:6px}}' +
+    '</style><b id="fleetStatus" tabindex="-1" role="status">' +
+    current.name +
+    ' 운행 중 · 보유 ' +
+    save.coins +
+    ' 동전</b>' +
+    fleetModels
+      .map(({ id, name, price, note }) => {
+        const active = id === save.vehicle,
+          owned = save.ownedVehicles.includes(id);
+        const short = !owned && save.coins < price;
+        const label = active ? '운행 중' : owned ? '교체' : price + ' 동전';
+        return (
+          '<div class="fleetRow">' +
+          fleetIllustration(id) +
+          '<div><b>' +
+          name +
+          '</b><small>' +
+          note +
+          '</small>' +
+          (short
+            ? '<small class="warningNote">' + (price - save.coins) + ' 동전 부족</small>'
+            : '') +
+          '</div><button data-vehicle="' +
+          id +
+          '" aria-label="' +
+          name +
+          ' ' +
+          label +
+          (owned ? '' : '에 구매 후 교체') +
+          '" aria-pressed="' +
+          active +
+          '"' +
+          (short || active ? ' disabled' : '') +
+          '>' +
+          label +
+          '</button></div>'
+        );
+      })
+      .join('') +
+    '<small>구매하면 바로 교체해요. 화물과 연료, 구매한 장비는 모든 차량이 공유해요.</small>';
+  for (const button of picker.querySelectorAll('[data-vehicle]'))
+    button.onclick = () => selectVehicle(button.dataset.vehicle);
+}
+
 function addVanTrim(body) {
   const trim = new THREE.Group();
   trim.name = 'coachwork';
@@ -3240,7 +3957,7 @@ function addVanTrim(body) {
   for (const side of [-1, 1]) {
     for (const z of [-1.3, 1.25]) {
       const arch = mesh(new THREE.TorusGeometry(0.64, 0.11, 7, 18, Math.PI), body.material);
-      arch.rotation.y = side * Math.PI / 2;
+      arch.rotation.y = (side * Math.PI) / 2;
       arch.position.set(side * 1.62, 0.61, z);
       trim.add(arch);
     }
@@ -3258,19 +3975,49 @@ function addVanTrim(body) {
     pot.add(blade);
     trim.add(pot);
     data.wipers.push(pot);
-    const stop = detail('brakeLight', [0.22, 0.26, 0.08], [1.09 * side, 1.23, -2.35], 0.06, 0xb33732);
-    const back = detail('reverseLight', [0.22, 0.12, 0.08], [1.09 * side, 0.99, -2.35], 0.045, 0xb2c5bd);
-    const signal = detail('turnLight', [0.22, 0.15, 0.08], [1.09 * side, 1.5, -2.35], 0.06, 0xc88732);
-    const front = detail('frontTurnLight', [0.2, 0.15, 0.08], [1.16 * side, 1.58, 2.31], 0.06, 0xc88732);
+    const stop = detail(
+      'brakeLight',
+      [0.22, 0.26, 0.08],
+      [1.09 * side, 1.23, -2.35],
+      0.06,
+      0xb33732,
+    );
+    const back = detail(
+      'reverseLight',
+      [0.22, 0.12, 0.08],
+      [1.09 * side, 0.99, -2.35],
+      0.045,
+      0xb2c5bd,
+    );
+    const signal = detail(
+      'turnLight',
+      [0.22, 0.15, 0.08],
+      [1.09 * side, 1.5, -2.35],
+      0.06,
+      0xc88732,
+    );
+    const front = detail(
+      'frontTurnLight',
+      [0.2, 0.15, 0.08],
+      [1.16 * side, 1.58, 2.31],
+      0.06,
+      0xc88732,
+    );
     data.lenses.push({ side, stop, back, signal, front });
   }
   // A soft oval stays visible on low settings, independent of the shadow map.
-  const shadow = mesh(new THREE.PlaneGeometry(4.9, 6.5), new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 v;void main(){vec2 p=2.*v-1.;float a=1.-smoothstep(.2,1.,dot(p,p));gl_FragColor=vec4(.105,.075,.04,.38*a);}',
-  }), false);
+  const shadow = mesh(
+    new THREE.PlaneGeometry(4.9, 6.5),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader:
+        'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 v;void main(){vec2 p=2.*v-1.;float a=1.-smoothstep(.2,1.,dot(p,p));gl_FragColor=vec4(.105,.075,.04,.38*a);}',
+    }),
+    false,
+  );
   shadow.name = 'contactShadow';
   shadow.position.y = 0.095;
   shadow.rotation.x = -Math.PI / 2;
@@ -3282,7 +4029,9 @@ function animateVan() {
   const data = carVisual.userData;
   for (const { side, stop, signal, front, back } of data.lenses) {
     const flash = side * steer > 0.45 && Math.sin(simTime * 8) > 0;
-    stop.material.emissive.setHex(car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0);
+    stop.material.emissive.setHex(
+      car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0,
+    );
     back.material.emissive.setHex(speed < -0.1 ? 0xfffce2 : 0);
     signal.material.emissive.setHex(flash ? 0xffa918 : 0);
     front.material.emissive.copy(signal.material.emissive);
@@ -3293,10 +4042,15 @@ function animateVan() {
   data.cat.rotation.z = 0.055 * Math.sin(simTime * 2.6) - steer * 0.2;
   data.cat.rotation.y = Math.sin(simTime * 0.87) * 0.38;
   data.cat.position.y = 2.46 + Math.sin(simTime * 3.2) * 0.017;
-  const { x, z } = car.position, sx = Math.cos(yaw), sz = -Math.sin(yaw);
+  const { x, z } = car.position,
+    sx = Math.cos(yaw),
+    sz = -Math.sin(yaw);
   const crossSlope = (terrainHeight(x + sx, z + sz) - terrainHeight(x - sx, z - sz)) * 0.5;
   const grade = (terrainHeight(x - sz, z + sx) - terrainHeight(x + sz, z - sx)) * 0.5;
-  data.shadow.quaternion.setFromUnitVectors(data.shadowAxis, data.shadowNormal.set(-crossSlope, 1, -grade).normalize());
+  data.shadow.quaternion.setFromUnitVectors(
+    data.shadowAxis,
+    data.shadowNormal.set(-crossSlope, 1, -grade).normalize(),
+  );
 }
 function makeCar() {
   car = new THREE.Group();
@@ -3318,6 +4072,7 @@ function makeCar() {
     side.position.set(x, 2.47, 0.72);
     carVisual.add(side);
   }
+  carVisual.userData.vanCab = carVisual.children.filter((part) => part !== body);
   for (const x of [-1.58, 1.58])
     for (const z of [-1.3, 1.25]) {
       const pivot = new THREE.Group();
@@ -3382,11 +4137,13 @@ function makeCar() {
   }
   for (const x of [-1.08, 1.08]) {
     const rail = roundedBox(0.13, 0.2, 3.25, 0.04, C.wood);
+    rail.name = 'rackRail';
     rail.position.set(x, 3.22, -0.2);
     carVisual.add(rail);
   }
   for (let i = 0; i < 5; i++) {
     const slat = roundedBox(2.2, 0.12, 0.18, 0.025, C.wood);
+    slat.name = 'rackSlat';
     slat.position.set(0, 3.1, -1.55 + i * 0.65);
     carVisual.add(slat);
   }
@@ -3439,15 +4196,21 @@ function driveProfile(surface, slots, wet, slope, equipment) {
   const traction = equipment.tires ? 0.45 : 1;
   const grip = 1 - traction * (wet * 0.26 + (1 - ground.pace) * 0.45);
   const pace = 1 - (1 - ground.pace) * (equipment.tires ? 0.7 : 1);
-  return {
-    limit: (10 * equipment.engine * pace * (1 + Math.max(0, -grade) * 0.24)) / (1 + climb * 2.6),
-    acceleration: (5.8 * Math.sqrt(pace)) / ((1 + climb * 2.5) * mass),
-    gravity: grade * (grade < 0 ? 3.4 : 1.2),
-    braking: (6 * grip * (equipment.brakes ? 1.35 : 1)) / mass,
-    fuel: FUEL_PER_METRE * (ground.cost + Math.max(0, slope) * 3.8) * (equipment.economy ? 0.8 : 1),
-    grip,
-    ground,
-  };
+  return fleetHandling(
+    {
+      limit: (10 * equipment.engine * pace * (1 + Math.max(0, -grade) * 0.24)) / (1 + climb * 2.6),
+      acceleration: (5.8 * Math.sqrt(pace)) / ((1 + climb * 2.5) * mass),
+      gravity: grade * (grade < 0 ? 3.4 : 1.2),
+      braking: (6 * grip * (equipment.brakes ? 1.35 : 1)) / mass,
+      fuel:
+        FUEL_PER_METRE * (ground.cost + Math.max(0, slope) * 3.8) * (equipment.economy ? 0.8 : 1),
+      grip,
+      ground,
+    },
+    equipment,
+    climb,
+    slots,
+  );
 }
 function updateDrive(dt, input = null) {
   if (!running || paused || mapOpen || gameOver) return;
@@ -3478,8 +4241,7 @@ function updateDrive(dt, input = null) {
   const sharpStop = brake && !state.braking && velocity >= 7.5;
   state.braking = !!brake;
   if (!brake) speed += acc * dt * handling.acceleration;
-  if (Math.abs(speed) > 0.1 && !brake)
-    speed -= Math.sign(speed) * handling.gravity * dt;
+  if (Math.abs(speed) > 0.1 && !brake) speed -= Math.sign(speed) * handling.gravity * dt;
   if (!acc || brake) speed *= Math.exp(-2.4 * dt);
   if (brake) speed *= Math.exp(-handling.braking * dt);
   if (Math.abs(speed) < 0.035) speed = 0;
@@ -3559,7 +4321,11 @@ function updateDrive(dt, input = null) {
         Math.hypot(car.position.x - s.zone.x, car.position.z - s.zone.z) < 2.75,
     ) || null;
   updateService(dt);
-  if (save.quality !== 'low' && Math.abs(speed) > 3 && Math.random() < dt * (rain || surface !== 'road' ? 12 : 3)) {
+  if (
+    save.quality !== 'low' &&
+    Math.abs(speed) > 3 &&
+    Math.random() < dt * (rain || surface !== 'road' ? 12 : 3)
+  ) {
     const side = Math.random() < 0.5 ? -1.47 : 1.47;
     const x = car.position.x + side * Math.cos(yaw) - 1.4 * Math.sin(yaw);
     const z = car.position.z - side * Math.sin(yaw) - 1.4 * Math.cos(yaw);
@@ -3615,6 +4381,8 @@ function endDrive(reason) {
     paint: save.paint,
     rack: save.rack,
     horn: save.horn,
+    vehicle: save.vehicle,
+    ownedVehicles: save.ownedVehicles,
   };
   save = { ...defaults, ...retained, completed: [], orders: [], deliveryLog: [] };
   orders = [];
@@ -3680,9 +4448,17 @@ function syncParcels() {
   }
   orders
     .filter((o) => o.state === 'cargo')
-    .flatMap(o=>Array(o.slots||1).fill(o))
+    .flatMap((o) => Array(o.slots || 1).fill(o))
     .forEach((o, i) => {
-      const p = roundedBox(0.62, 0.52, 0.75, 0.07, ({fragile:C.rose,fresh:C.mint,night:0x7184ae,express:C.yellow,festival:C.peach})[o.kind]||0xc99b6b);
+      const p = roundedBox(
+        0.62,
+        0.52,
+        0.75,
+        0.07,
+        { fragile: C.rose, fresh: C.mint, night: 0x7184ae, express: C.yellow, festival: C.peach }[
+          o.kind
+        ] || 0xc99b6b,
+      );
       p.position.set(
         ((i % 3) - 1) * 0.69,
         3.24 + Math.floor(i / 6) * 0.57,
@@ -3698,6 +4474,7 @@ function applyCosmetics() {
   if (!carVisual) return;
   carVisual.getObjectByName('paint').material.color.set(save.paint === 'peach' ? C.peach : C.mint);
   rackFlowers.visible = save.rack === 'flower';
+  applyFleet();
 }
 
 function updateResidents(time = simTime) {
@@ -3898,6 +4675,12 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (!o.main) {
+    const specialty = { 14: 'fresh', 15: 'bulk', 16: 'fragile', 17: 'fragile', 18: 'bulk' }[
+      goods.indexOf(o.item)
+    ];
+    if (specialty) return specialty;
+  }
   if (o.main)
     return [9, 10, 11].includes(o.mainIndex)
       ? 'festival'
@@ -4722,6 +5505,7 @@ function normaliseSave(input) {
   }
   n.coins = Math.floor(number(n.coins, 0, 0, 1000000));
   n.capacity = [3, 5, 8].includes(n.capacity) ? n.capacity : 3;
+  normaliseFleet(n);
   n.engine = n.engine === 1.3 ? 1.3 : 1;
   n.fuel =
     typeof n.fuel === 'number' && Number.isFinite(n.fuel)
@@ -5025,7 +5809,7 @@ function setupExpandedHUD() {
   interaction.setAttribute('aria-label', '차고 및 주유소 상호작용');
   $('#touchDrive').append(interaction);
   $('.titleNote').innerHTML =
-    '확장된 섬 · 언덕 주택 6채 · 주민이 산책하는 공원<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
+    '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
     'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
@@ -5034,7 +5818,7 @@ function setupExpandedHUD() {
   const legend = document.createElement('p');
   legend.className = 'mapLegend';
   legend.textContent =
-    '흰 점: 내 차량 · 초록: 배달 경로 · 파랑: 개울 · ⛽ 강 건너 정상 주유소 · 🔒 다리 수리 후 개방';
+    '내 차 ▲　안내 경로 ┄　⛽ 정상 주유소　🔒 미개방　·　지도를 누르면 확대됩니다';
   $('#map').insertBefore(legend, $('.mapGrid'));
 }
 function showLetter(i) {
@@ -5285,11 +6069,11 @@ function toggleMap() {
   syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
-  if (mapOpen) drawMap();
+  if(mapOpen){updateNavigation();if(!routePoints.length)drawMap();}
 }
 function openGarage() {
   $('#garage .modalCard>p').textContent =
-    '동전으로 밴을 가꾸어요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
+    '차를 고르고 장비를 장착하세요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
   const specs = [
     [
       'capacity',
@@ -5320,6 +6104,7 @@ function openGarage() {
     )
     .join('');
   $$('#garageItems button').forEach((b) => (b.onclick = () => buy(b.dataset.k)));
+  renderFleet();
   setModal('garage');
 }
 function buy(k) {
@@ -5440,9 +6225,23 @@ function setQuality() {
 }
 function drawMap() {
   const grid = $('.mapGrid');
-  grid.innerHTML = '<canvas id="mapCanvas" style="width:100%;height:100%"></canvas>';
+  grid.innerHTML =
+    '<canvas id="mapCanvas" role="img" aria-label="보들섬 도로와 배달 경로"></canvas>';
   const c = $('#mapCanvas');
   c.width = 900;
+  grid.classList.remove('zoomed');
+  grid.scrollTop=0;
+  grid.scrollLeft=0;
+  c.onclick = (e) => {
+    const b = c.getBoundingClientRect(),
+      x = (e.clientX - b.left) / b.width,
+      y = (e.clientY - b.top) / b.height;
+    const zoomed = grid.classList.toggle('zoomed');
+    if (zoomed) {
+      grid.scrollLeft = c.clientWidth * x - grid.clientWidth / 2;
+      grid.scrollTop = c.clientHeight * y - grid.clientHeight / 2;
+    }else{grid.scrollLeft=grid.scrollTop=0;}
+  };
   c.height = 620;
   const ctx = c.getContext('2d'),
     scale = 2.65,
@@ -5486,33 +6285,6 @@ function drawMap() {
     }
     ctx.stroke();
   });
-  spots.forEach((s) => {
-    const [x, y] = p(s.zone.x, s.zone.z);
-    ctx.fillStyle =
-      s.unlock > save.chapter ? '#77796d' : zoneMarkers.get(s.id).visible ? '#b07834' : '#50695b';
-    ctx.beginPath();
-    ctx.arc(x, y, s.id === 'fuel' ? 7 : 4, 0, 7);
-    ctx.fill();
-    ctx.font = (s.id === 'fuel' ? 'bold 13px' : '11px') + ' sans-serif';
-    ctx.textAlign = 'center';
-    const labels = {
-      post: '우체국',
-      bakery: '빵집',
-      flower: '꽃집',
-      cafe: '카페',
-      book: '서점',
-      bridgework: '다리 작업장',
-      marketwork: '시장 입구',
-      fuel: '⛽ 주유소',
-      meadow: '산책 공원',
-      park: '연못 공원',
-    };
-    ctx.fillText(
-      (s.unlock > save.chapter ? '🔒 ' : '') + (labels[s.id] || s.name.replace('오두막', '집')),
-      x,
-      y - 9,
-    );
-  });
   ctx.strokeStyle = '#387f71';
   ctx.lineWidth = 5;
   ctx.setLineDash([8, 5]);
@@ -5523,15 +6295,89 @@ function drawMap() {
   });
   ctx.stroke();
   ctx.setLineDash([]);
+  const reserved = [[hx - 84, hy - 116, 168, 20]];
+  spots
+    .slice()
+    .sort((a, b) => Number(b.id === routeTarget) - Number(a.id === routeTarget))
+    .forEach((s) => {
+      const [x, y] = p(s.zone.x, s.zone.z);
+      ctx.fillStyle =
+        s.unlock > save.chapter ? '#77796d' : zoneMarkers.get(s.id).visible ? '#b07834' : '#50695b';
+      ctx.beginPath();
+      ctx.arc(x, y, s.id === 'fuel' ? 7 : 4, 0, 7);
+      ctx.fill();
+      ctx.font = (s.id === 'fuel' ? 'bold 13px' : '11px') + ' sans-serif';
+      ctx.textAlign = 'center';
+      const labels = {
+        forest: '숲속 공방',
+        camp: '야영장',
+        farm: '해솔 농장',
+        coast: '해변 안내소',
+        mill: '풍차',
+        observatory: '천문대',
+        post: '우체국',
+        bakery: '빵집',
+        flower: '꽃집',
+        cafe: '카페',
+        book: '서점',
+        bridgework: '다리 작업장',
+        marketwork: '시장 입구',
+        fuel: '⛽ 주유소',
+        meadow: '산책 공원',
+        park: '연못 공원',
+      };
+      const text =
+        (s.unlock > save.chapter ? '🔒 ' : '') + (labels[s.id] || s.name.replace('오두막', '집'));
+      const w = ctx.measureText(text).width + 9;
+      const choices = [
+        [0, -17],
+        [0, 18],
+        [w / 2 + 10, -3],
+        [-w / 2 - 10, -3],
+        [0, 34],
+        [0, -34],
+        [w / 2 + 13, -22],
+        [-w / 2 - 13, 22],
+      ];
+      const [dx, dy] =
+        choices.find(
+          ([a, b]) =>
+            !reserved.some(
+              ([left, top, width, height]) =>
+                x + a + w / 2 > left &&
+                x + a - w / 2 < left + width &&
+                y + b + 9 > top &&
+                y + b - 9 < top + height,
+            ),
+        ) || choices[0];
+      reserved.push([x + dx - w / 2, y + dy - 9, w, 18]);
+      ctx.strokeStyle = '#537260';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+      ctx.fillStyle = s.id === routeTarget ? '#186351' : '#fff9e8';
+      ctx.beginPath();
+      ctx.roundRect(x + dx - w / 2, y + dy - 8, w, 16, 5);
+      ctx.fill();
+      ctx.fillStyle = s.id === routeTarget ? 'white' : '#284744';
+      ctx.fillText(text, x + dx, y + dy + 4);
+    });
   const [x, y] = p(car.position.x, car.position.z);
-  ctx.fillStyle = '#fff';
+  ctx.translate(x, y);
+  ctx.rotate(Math.PI - yaw);
+  ctx.fillStyle = '#c84f3a';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(x, y, 9, 0, 7);
+  ctx.moveTo(0, -13);
+  ctx.lineTo(9, 10);
+  ctx.lineTo(0, 6);
+  ctx.lineTo(-9, 10);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#e0857e';
-  ctx.beginPath();
-  ctx.arc(x, y, 5, 0, 7);
-  ctx.fill();
+  ctx.stroke();
 }
 
 let handoverFocus = 0,
@@ -6240,7 +7086,7 @@ function driveRouteCheck(from, to, chapter) {
   speed = 0;
   steer = 0;
   keys = {};
-  car.position.set(from.x, 0, from.z);
+  placeOnGround(car,from.x,from.z);
   const route = findRoadRoute(car.position, to);
   if (route.length < 2) throw Error('경로 없음 ' + JSON.stringify(to));
   const goal = new THREE.Vector3(to.x, terrainHeight(to.x, to.z), to.z);
@@ -6517,6 +7363,16 @@ function runChecks() {
     at('meadow');waitService();return !orders.includes(o)&&save.regularDone===1;
   });
   fresh();
+  check('차고 구매·무료 재탑승·차종별 가속과 등판 성능',()=>{
+    at('post');save.coins=260;openGarage();
+    const profile=(vehicle)=>driveProfile('road',8,0,.16,{...save,vehicle});
+    const base=profile('van'),mini=profile('mini'),truck=profile('truck');
+    const ok=selectVehicle('mini')&&carVisual.getObjectByName('miniBody').visible&&selectVehicle('truck')&&normaliseSave(savePayload()).vehicle==='truck'&&selectVehicle('van')&&save.coins===0&&carVisual.userData.vanCab.every(m=>m.visible);
+    setModal(null);
+    return ok&&mini.braking>base.braking&&truck.limit>base.limit&&!selectVehicle('truck');
+  });
+  fresh();
+  check('새 지역 6곳 양방향 주문·정차 지점',()=>scene.userData.outerDistrictIds.length===6&&scene.userData.outerDistrictIds.every(id=>zoneMarkers.has(id)&&regularTemplates.some(p=>p[0]===id)&&regularTemplates.some(p=>p[1]===id)));
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {
@@ -7307,7 +8163,7 @@ async function runReleaseChecks() {
       progressAt = 0,
       attempt = 0;
     if (path.length < 2 && car.position.distanceTo(goal) > 2.6) throw Error('경로 없음 ' + id);
-    for (let frame = 0; frame < 10000; frame++) {
+    for (let frame = 0; frame < 18000; frame++) {
       if (gameOver)
         throw Error('주민 충돌로 주행 종료: ' + id + ' · ' + $('#gameOverMessage').textContent);
       while (index < path.length - 1 && car.position.distanceTo(path[index]) < 2.8) index++;
@@ -7343,7 +8199,7 @@ async function runReleaseChecks() {
           ) * (reverse ? -1 : 1),
         limit = distance < 5 ? Math.max(0.6, distance * 0.6) : Math.abs(heading) > 0.6 ? 1.8 : 4.5;
       let input = {
-        throttle: distance < 2.05 ? 0 : reverse ? (speed > -0.9 ? -1 : 0) : speed < limit ? 1 : 0,
+        throttle: distance < 2.05 ? 0 : reverse ? (speed > -Math.min(2.6,limit) ? -1 : 0) : speed < limit ? 1 : 0,
         turn,
         brake:
           distance < 2.05 ||
@@ -7391,11 +8247,11 @@ async function runReleaseChecks() {
       '주행 미완료 ' +
         JSON.stringify({
           id,
-          traffic: traffic.map((v) => [v.position.x, v.position.z]),
+          speed, paused, next:path[index]?.toArray(),distance:car.position.distanceTo(goal),
           at: car.position.toArray(),
           yaw,
           index,
-          path: path.map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
+          path: path.slice(Math.max(0,index-2),index+4).map((p) => [+p.x.toFixed(1), +p.z.toFixed(1)]),
         }),
     );
   }
@@ -7444,7 +8300,7 @@ async function runReleaseChecks() {
       stops: fuelStops,
     });
     const additional = [];
-    for (const id of [...scene.userData.newHomeIds, 'meadow']) {
+    for (const id of [...scene.userData.newHomeIds, 'meadow', ...scene.userData.outerDistrictIds]) {
       setModal(null);
       await fuelStop();
       const offer = () => orders.find((o) => !o.main && o.state === 'new' && o.to === id);
@@ -7465,8 +8321,8 @@ async function runReleaseChecks() {
       if (orders.includes(o)) throw Error('추가 집 배달 실패 ' + id);
     }
     results.push({
-      name: '추가 주택 6채·새 공원 실제 연속 수령/배달 주행',
-      pass: additional.length === 7,
+      name: '주택 6채·공원·외곽 6곳 연속 수령 및 배달',
+      pass: additional.length === 13,
       destinations: additional,
       totalMetres: Math.round(travelled),
       simulatedMinutes: +((totalFrames * 0.025) / 60).toFixed(1),

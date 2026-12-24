@@ -22,6 +22,8 @@ const read = (name) => readFile(path.join(root, 'parcel', name), 'utf8');
 const parts = [
   'world',
   'graphics',
+  'districts',
+  'fleet',
   'vehicle',
   'traffic',
   'contracts',

@@ -76,7 +76,7 @@ function setupExpandedHUD() {
   interaction.setAttribute('aria-label', '차고 및 주유소 상호작용');
   $('#touchDrive').append(interaction);
   $('.titleNote').innerHTML =
-    '확장된 섬 · 언덕 주택 6채 · 주민이 산책하는 공원<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
+    '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
     'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
@@ -85,7 +85,7 @@ function setupExpandedHUD() {
   const legend = document.createElement('p');
   legend.className = 'mapLegend';
   legend.textContent =
-    '흰 점: 내 차량 · 초록: 배달 경로 · 파랑: 개울 · ⛽ 강 건너 정상 주유소 · 🔒 다리 수리 후 개방';
+    '내 차 ▲　안내 경로 ┄　⛽ 정상 주유소　🔒 미개방　·　지도를 누르면 확대됩니다';
   $('#map').insertBefore(legend, $('.mapGrid'));
 }
 function showLetter(i) {
@@ -336,11 +336,11 @@ function toggleMap() {
   syncAudio();
   keys = {};
   $('#map').classList.toggle('hidden', !mapOpen);
-  if (mapOpen) drawMap();
+  if(mapOpen){updateNavigation();if(!routePoints.length)drawMap();}
 }
 function openGarage() {
   $('#garage .modalCard>p').textContent =
-    '동전으로 밴을 가꾸어요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
+    '차를 고르고 장비를 장착하세요. 정상 주유소에서 쓸 연료비도 남겨 주세요.';
   const specs = [
     [
       'capacity',
@@ -371,6 +371,7 @@ function openGarage() {
     )
     .join('');
   $$('#garageItems button').forEach((b) => (b.onclick = () => buy(b.dataset.k)));
+  renderFleet();
   setModal('garage');
 }
 function buy(k) {
@@ -491,9 +492,23 @@ function setQuality() {
 }
 function drawMap() {
   const grid = $('.mapGrid');
-  grid.innerHTML = '<canvas id="mapCanvas" style="width:100%;height:100%"></canvas>';
+  grid.innerHTML =
+    '<canvas id="mapCanvas" role="img" aria-label="보들섬 도로와 배달 경로"></canvas>';
   const c = $('#mapCanvas');
   c.width = 900;
+  grid.classList.remove('zoomed');
+  grid.scrollTop=0;
+  grid.scrollLeft=0;
+  c.onclick = (e) => {
+    const b = c.getBoundingClientRect(),
+      x = (e.clientX - b.left) / b.width,
+      y = (e.clientY - b.top) / b.height;
+    const zoomed = grid.classList.toggle('zoomed');
+    if (zoomed) {
+      grid.scrollLeft = c.clientWidth * x - grid.clientWidth / 2;
+      grid.scrollTop = c.clientHeight * y - grid.clientHeight / 2;
+    }else{grid.scrollLeft=grid.scrollTop=0;}
+  };
   c.height = 620;
   const ctx = c.getContext('2d'),
     scale = 2.65,
@@ -537,33 +552,6 @@ function drawMap() {
     }
     ctx.stroke();
   });
-  spots.forEach((s) => {
-    const [x, y] = p(s.zone.x, s.zone.z);
-    ctx.fillStyle =
-      s.unlock > save.chapter ? '#77796d' : zoneMarkers.get(s.id).visible ? '#b07834' : '#50695b';
-    ctx.beginPath();
-    ctx.arc(x, y, s.id === 'fuel' ? 7 : 4, 0, 7);
-    ctx.fill();
-    ctx.font = (s.id === 'fuel' ? 'bold 13px' : '11px') + ' sans-serif';
-    ctx.textAlign = 'center';
-    const labels = {
-      post: '우체국',
-      bakery: '빵집',
-      flower: '꽃집',
-      cafe: '카페',
-      book: '서점',
-      bridgework: '다리 작업장',
-      marketwork: '시장 입구',
-      fuel: '⛽ 주유소',
-      meadow: '산책 공원',
-      park: '연못 공원',
-    };
-    ctx.fillText(
-      (s.unlock > save.chapter ? '🔒 ' : '') + (labels[s.id] || s.name.replace('오두막', '집')),
-      x,
-      y - 9,
-    );
-  });
   ctx.strokeStyle = '#387f71';
   ctx.lineWidth = 5;
   ctx.setLineDash([8, 5]);
@@ -574,13 +562,87 @@ function drawMap() {
   });
   ctx.stroke();
   ctx.setLineDash([]);
+  const reserved = [[hx - 84, hy - 116, 168, 20]];
+  spots
+    .slice()
+    .sort((a, b) => Number(b.id === routeTarget) - Number(a.id === routeTarget))
+    .forEach((s) => {
+      const [x, y] = p(s.zone.x, s.zone.z);
+      ctx.fillStyle =
+        s.unlock > save.chapter ? '#77796d' : zoneMarkers.get(s.id).visible ? '#b07834' : '#50695b';
+      ctx.beginPath();
+      ctx.arc(x, y, s.id === 'fuel' ? 7 : 4, 0, 7);
+      ctx.fill();
+      ctx.font = (s.id === 'fuel' ? 'bold 13px' : '11px') + ' sans-serif';
+      ctx.textAlign = 'center';
+      const labels = {
+        forest: '숲속 공방',
+        camp: '야영장',
+        farm: '해솔 농장',
+        coast: '해변 안내소',
+        mill: '풍차',
+        observatory: '천문대',
+        post: '우체국',
+        bakery: '빵집',
+        flower: '꽃집',
+        cafe: '카페',
+        book: '서점',
+        bridgework: '다리 작업장',
+        marketwork: '시장 입구',
+        fuel: '⛽ 주유소',
+        meadow: '산책 공원',
+        park: '연못 공원',
+      };
+      const text =
+        (s.unlock > save.chapter ? '🔒 ' : '') + (labels[s.id] || s.name.replace('오두막', '집'));
+      const w = ctx.measureText(text).width + 9;
+      const choices = [
+        [0, -17],
+        [0, 18],
+        [w / 2 + 10, -3],
+        [-w / 2 - 10, -3],
+        [0, 34],
+        [0, -34],
+        [w / 2 + 13, -22],
+        [-w / 2 - 13, 22],
+      ];
+      const [dx, dy] =
+        choices.find(
+          ([a, b]) =>
+            !reserved.some(
+              ([left, top, width, height]) =>
+                x + a + w / 2 > left &&
+                x + a - w / 2 < left + width &&
+                y + b + 9 > top &&
+                y + b - 9 < top + height,
+            ),
+        ) || choices[0];
+      reserved.push([x + dx - w / 2, y + dy - 9, w, 18]);
+      ctx.strokeStyle = '#537260';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y + dy);
+      ctx.stroke();
+      ctx.fillStyle = s.id === routeTarget ? '#186351' : '#fff9e8';
+      ctx.beginPath();
+      ctx.roundRect(x + dx - w / 2, y + dy - 8, w, 16, 5);
+      ctx.fill();
+      ctx.fillStyle = s.id === routeTarget ? 'white' : '#284744';
+      ctx.fillText(text, x + dx, y + dy + 4);
+    });
   const [x, y] = p(car.position.x, car.position.z);
-  ctx.fillStyle = '#fff';
+  ctx.translate(x, y);
+  ctx.rotate(Math.PI - yaw);
+  ctx.fillStyle = '#c84f3a';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(x, y, 9, 0, 7);
+  ctx.moveTo(0, -13);
+  ctx.lineTo(9, 10);
+  ctx.lineTo(0, 6);
+  ctx.lineTo(-9, 10);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#e0857e';
-  ctx.beginPath();
-  ctx.arc(x, y, 5, 0, 7);
-  ctx.fill();
+  ctx.stroke();
 }
