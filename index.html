@@ -390,6 +390,7 @@ summary {cursor:pointer}
 }
 #dash{position:absolute;bottom:14px;left:18px;width:146px;pointer-events:auto}#radarBtn{width:100%;display:block;aspect-ratio:1;padding:0;border:5px solid #fffcf0;border-radius:50%;overflow:hidden;box-shadow:0 2px 12px #18363245}#radar{width:100%;display:block}#signals{display:flex;gap:8px;justify-content:center;margin-top:5px}#signals button{padding:5px 13px}#signals [aria-pressed=true]{background:#ffba53}#hazard{position:absolute;left:50%;transform:translateX(-50%);top:23%;padding:7px 13px;border-radius:15px;background:#953e2e;color:white;font-weight:700}#help{bottom:212px;left:16px}
 @media(max-width:760px),(pointer:coarse){#dash{bottom:172px;left:10px;width:100px}#signals button{padding:6px 10px}#hazard{top:28%;font-size:12px}}@media(max-height:550px){#dash{width:74px;bottom:146px}#signals{display:none}}
+.shopSchedule{font-size:12px;color:#226051;margin-top:4px;line-height:1.55}
 
 </style>
 </head>
@@ -975,7 +976,8 @@ function updateWorld(dt, t) {
     o.material.emissiveIntensity = nightValue * (o.userData.window ? 0.8 : 1.5);
   });
   trees.forEach((tr) => (tr.rotation.z = Math.sin(simTime * 0.8 + tr.userData.phase) * 0.012));
-  updateResidents();
+  updateResidents(simTime, dt);
+  updateVillage();
   if (gameOver) return;
   boatGroups.forEach((b, i) => {
     b.position.y = (b.userData.duck ? 0.08 : -0.12) + Math.sin(simTime + i) * 0.08;
@@ -1897,6 +1899,7 @@ function makeWorld() {
   }
   stars = pointField(260, 0xfff2c4, 0.28, 150, 35, 85);
   fireflies = pointField(55, 0xffec80, 0.15, 60, 0.5, 5);
+  setupVillage();
   makeDetails();
   makeVerge();
   makeWeather();
@@ -5234,10 +5237,11 @@ function applyCosmetics() {
   syncPostOffice();
 }
 
-function updateResidents(time = simTime) {
+function updateResidents(time = simTime, dt = 0) {
   residents.forEach((r) => {
     const p = r.userData.phase;
-    if (r.userData.walker) {
+    if (r.userData.commute) walkToWork(r, dt);
+    else if (r.userData.walker) {
       const a = p + Math.sin(time * 0.048 + p) * 1.15;
       r.position.x = 86 + Math.cos(a) * 10;
       r.position.z = 14 + Math.sin(a) * 7;
@@ -5252,7 +5256,10 @@ function updateResidents(time = simTime) {
     if (r.userData.legs)
       r.userData.legs.forEach(
         (leg, i) =>
-          (leg.rotation.x = r.userData.walker ? Math.sin(time * 5 + p + i * Math.PI) * 0.5 : 0),
+          (leg.rotation.x =
+            r.userData.walker || r.userData.striding
+              ? Math.sin(time * 5 + p + i * Math.PI) * 0.5
+              : 0),
       );
   });
   if (running && !paused && !mapOpen && !gameOver) {
@@ -5396,6 +5403,15 @@ function updateTraffic(dt) {
       d.yieldTime = Math.max(0, d.yieldTime - dt);
       let desired = Math.min(2.6, Math.max(0, (clear - 1) * 0.85));
       if (d.yieldTime > 0) desired = -1.6;
+      if (
+        commuters.some(
+          (r) =>
+            r.userData.commute.u > 0 &&
+            r.userData.commute.u < 1 &&
+            planarDistance(r.position, base.point) < 6,
+        )
+      )
+        desired = 0;
       if (
         desired < 0 &&
         traffic.some((other) => other !== v && planarDistance(v.position, other.position) < 4)
@@ -5832,9 +5848,13 @@ function renderOrders() {
     (o.state === 'new'
       ? escapeHTML(o.note || (o.slots || 1) + '칸 · ' + spot(o.from).name + '에서 수령')
       : o.state === 'accepted'
-        ? '수령 구역에 정차하세요'
+        ? collectionLabel(o.from)
         : '배달 구역에 정차하세요') +
-    '</div><button data-id="' +
+    '</div>' +
+    (shopHours[o.from] && o.state !== 'cargo'
+      ? '<div class="shopSchedule" data-shop="' + o.from + '"></div>'
+      : '') +
+    '<button data-id="' +
     o.id +
     '">' +
     (o.state === 'new' ? '수락하기' : selectedId === o.id ? '안내 중' : '길 안내') +
@@ -5880,6 +5900,7 @@ function renderOrders() {
       }),
   );
   refreshContracts();
+  updateVillage();
   updateHUD();
 }
 function accept(id) {
@@ -6067,7 +6088,13 @@ function updateService(dt) {
       renderOrders();
       updateMarker();
       persist();
-      notify(o.item + ' 수령 완료 · ' + spot(deliveryStop(o)).name + '으로 가요');
+      notify(
+        (shopOpen(o.from) ? '' : '무인함 · ') +
+          o.item +
+          ' 수령 완료 · ' +
+          spot(deliveryStop(o)).name +
+          '으로 가요',
+      );
     }
   }
 }
@@ -7862,6 +7889,118 @@ function music() {
   pulse();
 }
 
+const shopHours = {
+  bakery: [6, 17],
+  flower: [8, 19],
+  book: [9, 21],
+  cafe: [7, 22],
+  harbor: [5, 16],
+};
+function shopOpen(id, t = gameTime) {
+  const h = shopHours[id];
+  return !h || (t * 24 >= h[0] && t * 24 < h[1]);
+}
+function collectionLabel(id) {
+  return shopOpen(id) ? '수령 구역에 정차하세요' : '영업 종료 · 무인함에서 수령';
+}
+const pets = [],
+  commuters = [];
+function setupVillage() {
+  for (const [i, x] of [23, -7].entries()) {
+    const z = i ? 9 : 8.5;
+    for (let k = -3; k <= 3; k++) {
+      const stripe = mesh(new THREE.PlaneGeometry(3, 0.58), mat(0xfff8df), false);
+      stripe.rotation.x = -Math.PI / 2;
+      placeOnGround(stripe, x, z + k * 1.1, 0.095);
+      scene.add(stripe);
+    }
+    const a = { x, z: z + 8 },
+      b = { x, z: z - 6 };
+    addResident(i ? '보리' : '하늘', a.x, a.z, i ? C.mint : C.peach);
+    const person = residents.at(-1);
+    person.userData.commute = { a, b, u: 0, start: 7 + i, end: 17 + i };
+    commuters.push(person);
+  }
+  for (const id of Object.keys(shopHours)) {
+    const s = spot(id),
+      locker = roundedBox(0.84, 1.32, 0.65, 0.07, 0x3a756a);
+    locker.position.set(2.83, 0.72, 3.93);
+    s.group.add(locker);
+    const slot = roundedBox(0.57, 0.09, 0.05, 0.02, C.ink);
+    slot.position.set(0, 0.29, 0.39);
+    locker.add(slot);
+    const lamp = ellipsoid(locker, [0.1, 0.1, 0.05], [0, -0.2, 0.39], C.yellow);
+    s.lockerLamp = lamp;
+  }
+  for (const [x, z, dog] of [
+    [-28, 18, false],
+    [45, 30, true],
+    [83, 12, true],
+    [-38, -60, false],
+  ]) {
+    const g = new THREE.Group(),
+      fur = dog ? 0xb57745 : 0xe8aa61;
+    ellipsoid(g, [0.36, 0.36, 0.63], [0, 0.58, 0], fur);
+    ellipsoid(g, [0.38, 0.39, 0.36], [0, 0.96, 0.5], fur);
+    for (const side of [-1, 1]) {
+      const ear = mesh(new THREE.ConeGeometry(0.16, dog ? 0.32 : 0.39, 6), mat(0x7d5038));
+      ear.position.set(0.23 * side, dog ? 1.08 : 1.33, 0.48);
+      ear.rotation.z = dog ? 2.6 * side : 0;
+      g.add(ear);
+      ellipsoid(g, [0.045, 0.054, 0.04], [side * 0.15, 1.02, 0.825], C.ink);
+      for (const sign of [-1, 1])
+        ellipsoid(g, [0.095, 0.22, 0.1], [0.19 * side, 0.23, sign * 0.33], C.cream);
+    }
+    ellipsoid(g, [0.15, 0.12, 0.13], [0, 0.9, 0.84], C.cream);
+    ellipsoid(g, [0.05, 0.04, 0.04], [0, 0.93, 0.96], C.ink);
+    const tail = ellipsoid(g, [0.08, 0.4, 0.09], [0, 0.9, -0.59], fur);
+    g.scale.setScalar(dog ? 0.96 : 0.76);
+    scene.add(g);
+    pets.push({ g, x, z, tail });
+  }
+}
+function walkToWork(r, dt) {
+  const m = r.userData.commute,
+    goal = gameTime * 24 >= m.start && gameTime * 24 < m.end ? 1 : 0;
+  const waiting = m.u === 0 || m.u === 1;
+  const center = { x: m.a.x, z: (m.a.z + m.b.z) * 0.5 };
+  const blocked =
+    waiting &&
+    ((car && planarDistance(car.position, center) < 17 + Math.abs(speed) * 2) ||
+      traffic.some((v) => planarDistance(v.position, center) < 13));
+  const step = blocked ? 0 : THREE.MathUtils.clamp(goal - m.u, -dt * 0.13, dt * 0.13);
+  const z = THREE.MathUtils.lerp(m.a.z, m.b.z, m.u + step);
+  if (car && Math.hypot(car.position.x - m.a.x, car.position.z - z) < 4) return;
+  m.u += step;
+  r.position.set(m.a.x, 0, z);
+  r.rotation.y = step > 0 ? Math.PI : 0;
+  r.userData.striding = step !== 0;
+}
+function updateVillage() {
+  for (const id in shopHours) {
+    const s = spot(id);
+    s.lockerLamp.material.emissive.setHex(shopOpen(id) ? 0x196039 : 0xffaa18);
+  }
+  for (const { g, x, z, tail } of pets) {
+    const t = 0.42 * simTime + x;
+    placeOnGround(
+      g,
+      x + 1.45 * Math.sin(t),
+      z + 0.54 * Math.cos(t),
+      0.04 * Math.abs(Math.sin(5 * t)),
+    );
+    g.rotation.y = Math.atan2(1.45 * Math.cos(t), -0.54 * Math.sin(t));
+    tail.rotation.z = 0.5 * Math.sin(7 * t);
+  }
+  for (const el of $$('[data-shop]')) {
+    const id = el.dataset.shop,
+      h = shopHours[id],
+      label =
+        spot(id).name + ' · ' + h[0] + '–' + h[1] + '시 · ' + (shopOpen(id) ? '영업 중' : '무인함');
+    if (el.textContent !== label) el.textContent = label;
+  }
+}
+
 let signalSide = 0,
   signalUntil = 0,
   reverseView = false;
@@ -8494,6 +8633,38 @@ function runChecks() {
     speed = -3;
     placeOnGround(car, r.x, r.z + 5);
     return a.includes('보행자') && safetyHint().includes('보행자');
+  });
+  fresh();
+  check('영업 경계와 무인 보관함', () => {
+    const t = gameTime;
+    gameTime = 0.88;
+    const ok = collectionLabel('bakery').includes('무인함');
+    gameTime = t;
+    return ok && shopOpen('bakery', 0.25) && !shopOpen('bakery', 17 / 24) && pets.length === 4;
+  });
+  check('출근·퇴근과 접근 차량 앞 횡단 대기', () => {
+    const r = commuters[0],
+      m = r.userData.commute,
+      t = gameTime;
+    gameTime = 0.5;
+    m.u = 0;
+    placeOnGround(car, 23, 10);
+    walkToWork(r, 1);
+    if (m.u !== 0) return false;
+    placeOnGround(car, -32, 34);
+    const savedTraffic = traffic;
+    traffic = [];
+    try {
+      walkToWork(r, 9);
+      const ok = m.u === 1;
+      gameTime = 0.9;
+      walkToWork(r, 9);
+      gameTime = t;
+      return ok && m.u === 0;
+    } finally {
+      traffic = savedTraffic;
+      gameTime = t;
+    }
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

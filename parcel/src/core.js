@@ -252,7 +252,8 @@ function updateWorld(dt, t) {
     o.material.emissiveIntensity = nightValue * (o.userData.window ? 0.8 : 1.5);
   });
   trees.forEach((tr) => (tr.rotation.z = Math.sin(simTime * 0.8 + tr.userData.phase) * 0.012));
-  updateResidents();
+  updateResidents(simTime, dt);
+  updateVillage();
   if (gameOver) return;
   boatGroups.forEach((b, i) => {
     b.position.y = (b.userData.duck ? 0.08 : -0.12) + Math.sin(simTime + i) * 0.08;

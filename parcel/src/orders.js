@@ -106,9 +106,13 @@ function renderOrders() {
     (o.state === 'new'
       ? escapeHTML(o.note || (o.slots || 1) + '칸 · ' + spot(o.from).name + '에서 수령')
       : o.state === 'accepted'
-        ? '수령 구역에 정차하세요'
+        ? collectionLabel(o.from)
         : '배달 구역에 정차하세요') +
-    '</div><button data-id="' +
+    '</div>' +
+    (shopHours[o.from] && o.state !== 'cargo'
+      ? '<div class="shopSchedule" data-shop="' + o.from + '"></div>'
+      : '') +
+    '<button data-id="' +
     o.id +
     '">' +
     (o.state === 'new' ? '수락하기' : selectedId === o.id ? '안내 중' : '길 안내') +
@@ -154,6 +158,7 @@ function renderOrders() {
       }),
   );
   refreshContracts();
+  updateVillage();
   updateHUD();
 }
 function accept(id) {
@@ -341,7 +346,13 @@ function updateService(dt) {
       renderOrders();
       updateMarker();
       persist();
-      notify(o.item + ' 수령 완료 · ' + spot(deliveryStop(o)).name + '으로 가요');
+      notify(
+        (shopOpen(o.from) ? '' : '무인함 · ') +
+          o.item +
+          ' 수령 완료 · ' +
+          spot(deliveryStop(o)).name +
+          '으로 가요',
+      );
     }
   }
 }

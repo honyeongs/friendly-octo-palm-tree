@@ -829,6 +829,7 @@ function makeWorld() {
   }
   stars = pointField(260, 0xfff2c4, 0.28, 150, 35, 85);
   fireflies = pointField(55, 0xffec80, 0.15, 60, 0.5, 5);
+  setupVillage();
   makeDetails();
   makeVerge();
   makeWeather();

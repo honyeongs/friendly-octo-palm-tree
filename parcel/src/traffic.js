@@ -1,7 +1,8 @@
-function updateResidents(time = simTime) {
+function updateResidents(time = simTime, dt = 0) {
   residents.forEach((r) => {
     const p = r.userData.phase;
-    if (r.userData.walker) {
+    if (r.userData.commute) walkToWork(r, dt);
+    else if (r.userData.walker) {
       const a = p + Math.sin(time * 0.048 + p) * 1.15;
       r.position.x = 86 + Math.cos(a) * 10;
       r.position.z = 14 + Math.sin(a) * 7;
@@ -16,7 +17,10 @@ function updateResidents(time = simTime) {
     if (r.userData.legs)
       r.userData.legs.forEach(
         (leg, i) =>
-          (leg.rotation.x = r.userData.walker ? Math.sin(time * 5 + p + i * Math.PI) * 0.5 : 0),
+          (leg.rotation.x =
+            r.userData.walker || r.userData.striding
+              ? Math.sin(time * 5 + p + i * Math.PI) * 0.5
+              : 0),
       );
   });
   if (running && !paused && !mapOpen && !gameOver) {
@@ -160,6 +164,15 @@ function updateTraffic(dt) {
       d.yieldTime = Math.max(0, d.yieldTime - dt);
       let desired = Math.min(2.6, Math.max(0, (clear - 1) * 0.85));
       if (d.yieldTime > 0) desired = -1.6;
+      if (
+        commuters.some(
+          (r) =>
+            r.userData.commute.u > 0 &&
+            r.userData.commute.u < 1 &&
+            planarDistance(r.position, base.point) < 6,
+        )
+      )
+        desired = 0;
       if (
         desired < 0 &&
         traffic.some((other) => other !== v && planarDistance(v.position, other.position) < 4)

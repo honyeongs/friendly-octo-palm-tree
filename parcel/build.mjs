@@ -37,6 +37,7 @@ const parts = [
   'ui',
   'navigation',
   'audio',
+  'village',
   'dashboard',
 ];
 // These source sections share a single private module scope in the distributed HTML.

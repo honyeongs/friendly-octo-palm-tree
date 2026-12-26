@@ -507,6 +507,38 @@ function runChecks() {
     return a.includes('보행자') && safetyHint().includes('보행자');
   });
   fresh();
+  check('영업 경계와 무인 보관함', () => {
+    const t = gameTime;
+    gameTime = 0.88;
+    const ok = collectionLabel('bakery').includes('무인함');
+    gameTime = t;
+    return ok && shopOpen('bakery', 0.25) && !shopOpen('bakery', 17 / 24) && pets.length === 4;
+  });
+  check('출근·퇴근과 접근 차량 앞 횡단 대기', () => {
+    const r = commuters[0],
+      m = r.userData.commute,
+      t = gameTime;
+    gameTime = 0.5;
+    m.u = 0;
+    placeOnGround(car, 23, 10);
+    walkToWork(r, 1);
+    if (m.u !== 0) return false;
+    placeOnGround(car, -32, 34);
+    const savedTraffic = traffic;
+    traffic = [];
+    try {
+      walkToWork(r, 9);
+      const ok = m.u === 1;
+      gameTime = 0.9;
+      walkToWork(r, 9);
+      gameTime = t;
+      return ok && m.u === 0;
+    } finally {
+      traffic = savedTraffic;
+      gameTime = t;
+    }
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {
