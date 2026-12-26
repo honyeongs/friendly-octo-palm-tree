@@ -140,9 +140,24 @@ function renderLoft() {
   panel.querySelectorAll('[data-town]').forEach((b) => (b.onclick = () => invest(b.dataset.town)));
   $('#sleepHere').onclick = () => {
     if (!inOffice()) return;
+    const today = (save.ledger || []).filter((row) => row.day === save.day);
+    const net = today.reduce((n, row) => n + row.amount, 0);
+    const count = save.deliveryLog.filter((row) => row.day === save.day).length;
+    const summary =
+      save.day +
+      '일째 결산 · 배달 ' +
+      count +
+      '건 · 순수입 ' +
+      (net > 0 ? '+' : '') +
+      net +
+      ' 동전';
     gameTime = 0.29;
     nextDay();
     openGarage();
+    const result = document.createElement('p');
+    result.textContent = summary;
+    result.setAttribute('role', 'status');
+    $('#loft summary').after(result);
     updateHUD();
   };
 }

@@ -98,13 +98,11 @@ module.exports = async function testControls(browser, record) {
         const backup = JSON.parse(data.toString());
         assert.deepEqual(backup.position, state.position);
         page.once('dialog', (d) => d.accept());
-        await page
-          .locator('#saveFile')
-          .setInputFiles({
-            name: 'Little-Parcel-save.json',
-            mimeType: 'application/json',
-            buffer: data,
-          });
+        await page.locator('#saveFile').setInputFiles({
+          name: 'Little-Parcel-save.json',
+          mimeType: 'application/json',
+          buffer: data,
+        });
         await page.waitForFunction(() =>
           document.querySelector('#notice').textContent.includes('불러왔어요'),
         );
@@ -116,6 +114,79 @@ module.exports = async function testControls(browser, record) {
         const restored = await read();
         assert.equal(restored.selectedId, backup.selectedId);
         assert.equal(restored.fuel, backup.fuel);
+        await click('#pauseBtn');
+        await click('#contrast');
+        await click('#calm');
+        await click('#largePrint');
+        await click('[data-uniform="1"]');
+        await click('#doorMode');
+        await click('#titleBtn');
+        const prior = await read();
+        assert.ok(
+          prior.contrast && prior.calm && prior.largePrint && prior.uniform === 1 && prior.doorMode,
+        );
+        await click('#practice');
+        await visible('#lesson');
+        await page.keyboard.down('w');
+        await page.waitForFunction(() =>
+          document.querySelector('#lessonCue').textContent.includes('Space'),
+        );
+        await page.keyboard.up('w');
+        await page.keyboard.down('Space');
+        await page.waitForFunction(() =>
+          document.querySelector('#lessonCue').textContent.includes('빵집'),
+        );
+        await page.keyboard.up('Space');
+        await click('#endLessons');
+        await visible('#start');
+        const after = await read();
+        assert.equal(after.fuel, prior.fuel);
+        assert.deepEqual(after.position, prior.position);
+        assert.equal(after.selectedId, prior.selectedId);
+        assert.ok(
+          after.doorMode && after.calm && after.contrast && after.largePrint && after.uniform === 1,
+        );
+        record('연습 모드 가속·제동·종료 후 본편 연료·위치·주문과 접근성 설정 유지');
+        await page.addInitScript(() => {
+          const state = JSON.parse(localStorage.getItem('littleParcelSave'));
+          Object.assign(state, {
+            position: [2, 38],
+            mainDone: 0,
+            regularDone: 0,
+            coins: 0,
+            orders: [
+              {
+                id: 1,
+                main: true,
+                mainIndex: 0,
+                state: 'cargo',
+                age: 0,
+                tip: 38,
+                from: 'bakery',
+                to: 'home1',
+              },
+            ],
+            selectedId: 1,
+          });
+          localStorage.setItem('littleParcelSave', JSON.stringify(state));
+        });
+        await page.reload();
+        await click('#start');
+        await visible('#walkButton');
+        await page.keyboard.press('f');
+        await page.keyboard.down('w');
+        await page.waitForFunction(() =>
+          document.querySelector('#prompt').textContent.includes('물품 전달하기'),
+        );
+        await page.keyboard.up('w');
+        await page.keyboard.press('e');
+        await page.waitForFunction(
+          () => JSON.parse(localStorage.getItem('littleParcelSave')).mainDone === 1,
+        );
+        const delivered = await read();
+        assert.equal(delivered.coins, 61);
+        assert.equal(delivered.deliveryLog.length, 1);
+        record('키보드 하차·직접 전달과 보너스 자동 저장');
         record('저장 파일 내보내기·불러오기와 새로고침 후 이어서 배달');
       } else {
         await page.setViewportSize({ width: 844, height: 390 });

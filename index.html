@@ -393,15 +393,19 @@ summary {cursor:pointer}
 .shopSchedule{font-size:12px;color:#226051;margin-top:4px;line-height:1.55}
 #walkButton{position:absolute;pointer-events:auto;bottom:108px;left:50%;transform:translateX(-50%);z-index:5}#walkButton[hidden]{display:none!important}#uniform{font-size:14px;margin:10px 0}#uniform button{padding:6px;margin:3px}#uniform button[aria-pressed=true]{outline:2px solid #15584d}#uniform p{font-size:13px;margin:4px}
 #loft{background:#fff6da;color:#254744;border-radius:14px;padding:12px;margin:0 0 12px;text-align:left}#loft summary{cursor:pointer;font-weight:bold}#loft button{font-size:13px;padding:8px;margin:3px}#loft p{margin:6px 0;font-size:13px}
+#lesson,.training #saveBtn,.training #importBtn,.training #exportBtn,.training #help,.training #notice{display:none!important}.training #lesson{position:absolute;display:flex!important;align-items:center;gap:10px;bottom:76px;left:50%;transform:translateX(-50%);background:#143e3d;color:#fffdf4;border-radius:16px;padding:7px 8px 7px 13px;font-weight:700;font-size:14px;width:max-content;max-width:48vw;pointer-events:auto}#lesson button{white-space:nowrap;padding:7px 10px;color:#234743;background:#ffe296}#options,.titleBtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}#options{font-size:14px;margin:12px 0}#options input,#uniform input{accent-color:#175c51;width:17px;height:17px;vertical-align:middle}#rangeText{padding:6px;background:#f1edda;border-radius:10px}body.contrast .glass,body.contrast .order,body.contrast .modalCard,body.contrast #nav{background:#fff!important;color:#081d26!important;border:2px solid #0b3028!important;backdrop-filter:none}body.contrast button:not(:disabled){background:#083b39!important;color:#fff!important;border:1px solid white}body.contrast .item,body.contrast .gradeTag,body.contrast .tip,body.contrast .focusLabel{color:#112e29}body.largePrint :is(.modalCard p,.modalCard label,.order,.order .item,.order button,#nav,#nav b,.prompt,.notice,.modalCard summary,.milestone,.modalCard button){font-size:17px!important;line-height:1.55}body.calm *,body.calm *::before,body.calm *::after{transition:none!important;animation:none!important}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #cd5b10;outline-offset:2px}
+@media(max-width:760px),(pointer:coarse){#walkButton{bottom:unset;top:41%;white-space:nowrap}.training #lesson{bottom:177px;left:auto;right:9px;transform:none;max-width:calc(100vw - 131px);font-size:12px}.training #lesson button{font-size:12px;padding:7px}body.largePrint #nav,body.largePrint #nav b{font-size:14px!important}}
+@media(max-height:550px){.training #lesson{bottom:6px;left:50%;right:auto;transform:translateX(-50%);max-width:43vw}.training #speedValue{display:none}#walkButton{top:55%}}
+.onFoot #nav,.onFoot #help,.onFoot #speedValue,.onFoot .phone,.onFoot #dash,.onFoot #signals,.onFoot #hazard,.onFoot #fuelNavBtn,.onFoot #lesson{display:none!important}.onFoot #walkButton{bottom:26px;top:auto}.onFoot .prompt{top:16%;max-width:80vw;white-space:nowrap}.onFoot #touchInteract{background:#195f56;color:white}.onFoot .notice{bottom:96px}@media(max-width:760px),(pointer:coarse){.onFoot #walkButton{top:auto;bottom:170px}.onFoot .notice{bottom:228px}}@media(max-height:550px){.onFoot #walkButton{bottom:10px}.onFoot .prompt{top:60px}.onFoot .notice{bottom:62px}}
 
 </style>
 </head>
 <body>
 <div id="saveStatus" hidden role="status"></div><div id="loading"><div class="loader"><i></i>섬으로 가는 배를 기다리는 중…</div></div>
-<div id="title" class="screen"><div id="titleCard" class="glass"><h1 id="logo">Little Parcel<span class="parcel">COZY ISLAND DELIVERY</span></h1><p>할머니의 낡은 배달 가게와, 다시 이어지는 작은 마음들.</p><div class="settings"><label>전체 음량 <input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>그래픽 품질 <select id="quality"><option value="high">높음</option><option value="medium">보통</option><option value="low">낮음</option></select></label><label>카메라 감도 <input id="camSense" type="range" min=".5" max="1.5" step=".1" value="1"></label><label>저장 데이터 <button id="resetSave">처음부터</button></label></div><p class="titleNote">키보드 또는 터치로 즐기는 작은 섬의 배달 이야기<br>주민과 충돌하면 게임 오버 · 진행은 자동 저장됩니다.</p><div class="titleBtns"><button id="start" class="primary">배달 시작하기</button></div></div></div>
+<div id="title" class="screen"><div id="titleCard" class="glass"><h1 id="logo">Little Parcel<span class="parcel">COZY ISLAND DELIVERY</span></h1><p>할머니의 낡은 배달 가게와, 다시 이어지는 작은 마음들.</p><div class="settings"><label>전체 음량 <input id="volume" type="range" min="0" max="1" step=".05" value=".55"></label><label>그래픽 품질 <select id="quality"><option value="high">높음</option><option value="medium">보통</option><option value="low">낮음</option></select></label><label>카메라 감도 <input id="camSense" type="range" min=".5" max="1.5" step=".1" value="1"></label><label>저장 데이터 <button id="resetSave">처음부터</button></label></div><p class="titleNote">키보드 또는 터치로 즐기는 작은 섬의 배달 이야기<br>주민 충돌이나 연료 고갈 시 배달 기록과 동전이 초기화됩니다.</p><div class="titleBtns"><button id="start" class="primary">배달 시작하기</button></div></div></div>
 <div id="hud" class="hidden"><div class="topbar glass"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">📦 <b id="cargo">0 / 3</b></span><span class="pill">🕰 <b id="clock">07:00</b></span><span class="pill">📖 <b id="chapter">1장</b></span></div><aside class="phone glass"><div class="phoneHead"><h2>🌼 동네 배달</h2><button id="phoneToggle" aria-expanded="true">접기</button><button id="garageBtn">차고</button></div><div id="orders"></div></aside><output id="speedValue" aria-live="off">0 km/h</output><div id="quickActions"><button id="mapBtn">지도 M</button><button id="cameraBtn">시점 C</button><button id="pauseBtn">메뉴 Esc</button></div><div id="touchDrive"><button data-drive="KeyA" aria-label="왼쪽 조향">◀</button><button data-drive="KeyW" aria-label="가속">▲</button><button data-drive="KeyD" aria-label="오른쪽 조향">▶</button><button data-drive="KeyS" aria-label="후진">▼</button><button data-drive="Space" aria-label="브레이크">■</button><button id="touchHorn" aria-label="경적">♪</button></div><div id="help" class="help glass">WASD / 방향키 · 운전<br>Space · 핸드브레이크　E · 상호작용<br>H · 경적　C · 카메라　M · 지도　Esc · 일시정지<br>⚠ 주민과 충돌하면 게임 오버</div><div id="notice" class="notice glass hidden"></div><div id="prompt" class="prompt hidden"></div><div id="map" class="map glass hidden"><h2>🗺️ 보들섬 지도</h2><button class="mapClose">닫기 M</button><div class="mapGrid"><div class="mapSea"></div><div class="mapIsland"></div><div class="roadMap"></div><span class="mapPin" style="left:25%;top:60%">🏤<small>우체국</small></span><span class="mapPin" style="left:45%;top:48%">☕<small>중심가</small></span><span class="mapPin" style="left:70%;top:30%">🏡<small>언덕마을</small></span><span class="mapPin" style="left:22%;top:24%">⚓<small>항구</small></span><span class="mapPin" style="left:83%;top:58%">🦆<small>공원</small></span></div></div></div><div class="vignette"></div>
 <div id="pause" class="modal hidden"><div class="modalCard glass"><h2>잠시 쉬어가요 ☕</h2><div class="pauseBtns"><button id="resume" class="primary">계속 배달하기</button><button id="saveBtn">지금 저장하기</button><button id="rescueBtn">차량을 안전한 길로 옮기기</button><button id="exportBtn">저장 파일 내려받기</button><button id="importBtn">저장 파일 불러오기</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button id="titleBtn">타이틀로</button></div></div></div>
-<div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량·장비·우체국 시설과 음량·그래픽·카메라 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
+<div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량·장비·마을 시설과 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
 <div id="fuelStation" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fuelHeading"><div class="modalCard glass"><h2 id="fuelHeading">⛽ 솔바람 언덕 주유소</h2><p>강 건너 언덕 정상 · 오늘의 유가</p><div id="fuelQuote" class="stationInfo"></div><div class="fuelChoices"><button id="fuelFive">5 L 충전</button><button id="fuelTen">10 L 충전</button><button id="fuelFull" class="primary">가득 충전</button></div><p><small>정차한 차량에만 주유할 수 있어요. 오르막에서는 속도가 줄고 연료 소비가 늘어납니다. 정차·메뉴·지도에서는 연료를 소비하지 않아요.</small></p><button id="fuelClose">주유소 나가기</button></div></div>
 <div id="garage" class="modal hidden"><div class="modalCard glass"><h2>🔧 Little Parcel 차고</h2><p>동전을 모아 오래된 밴을 가꾸어 보세요.</p><div id="garageScroll"><div id="garageItems" class="garageGrid"></div></div><br><button id="garageClose" class="primary">차고 나가기</button></div></div>
 <div id="letter" class="modal hidden"><div class="modalCard glass"><div class="letter"><div id="portrait" class="portrait"></div><div><h2 id="letterFrom"></h2><div id="letterText" class="letterText"></div><br><button id="letterNext" class="primary">편지 접기</button></div></div></div></div>
@@ -926,6 +930,7 @@ function init() {
   applySave();
   buildRoadGraph();
   setupDash();
+  setupLessons();
   spawnOrders();
   addEvents();
   setQuality();
@@ -1026,6 +1031,7 @@ function updateWorld(dt, t) {
     $('#speedValue').textContent =
       (speed < -0.12 ? 'R · ' : '') + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     refreshContracts();
+    updateLesson();
     updateNavigation();
     if (!releaseTestDriving) drawDash();
   }
@@ -4617,6 +4623,7 @@ function renderJournal() {
     '일' +
     (winter() ? ' · 눈길 제동 주의' : '') +
     '</p>' +
+    rangeText() +
     accounts() +
     album() +
     '<strong>' +
@@ -5139,6 +5146,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 }
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
+  const lastTrip = tripSummary();
   gameOver = true;
   boardVan();
   resetDashboard();
@@ -5153,7 +5161,11 @@ function endDrive(reason) {
     reason === 'fuel'
       ? '연료가 모두 소진되어 운행을 마쳤습니다. 다음에는 정상 주유소에서 미리 충전해 주세요.'
       : reason.userData.name + ' 주민과 차량이 부딪혔습니다.';
+  $('#gameOverMessage').textContent += lastTrip;
   const retained = {
+    contrast: save.contrast,
+    largePrint: save.largePrint,
+    calm: save.calm,
     studio: save.studio,
     paved: save.paved,
     loft: save.loft,
@@ -5955,7 +5967,7 @@ function renderOrders() {
       }),
   );
   refreshContracts();
-  updateVillage();
+  updateVillage(true);
   updateHUD();
 }
 function accept(id) {
@@ -6098,8 +6110,10 @@ function serviceOrder() {
 function updateService(dt) {
   if (gameOver) return;
   const o = serviceOrder();
-  $('#walkButton').hidden = !canCarry(o);
-  $('#walkButton').textContent = 'F · 직접 전달';
+  const showWalk = canCarry(o);
+  if ($('#walkButton').hidden === showWalk) $('#walkButton').hidden = !showWalk;
+  if (showWalk && $('#walkButton').textContent !== 'F · 직접 전달')
+    $('#walkButton').textContent = 'F · 직접 전달';
   if (canCarry(o) && save.doorMode) {
     $('#prompt').classList.remove('hidden');
     $('#prompt').textContent = 'F · 내려서 직접 전달 (+8)';
@@ -6388,6 +6402,7 @@ function normaliseSave(input) {
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   readAccounts(n);
+  for (const k of ['calm', 'contrast', 'largePrint']) n[k] = n[k] === true;
   n.souvenirs = coves
     .map((c, i) => i)
     .filter(
@@ -6516,6 +6531,7 @@ function applySave() {
   $('#start').textContent =
     save.mainDone || orders.some((o) => o.state !== 'new') ? '이어서 배달하기' : '배달 시작하기';
   dressCourier();
+  syncOptions();
   applyCosmetics();
   syncParcels();
   unlockWorld();
@@ -6545,6 +6561,7 @@ function refreshSaveStatus() {
   }
 }
 function persist(storage = null) {
+  if (training) return false;
   try {
     storage = storage || localStorage;
     const payload = JSON.stringify(savePayload()),
@@ -6864,6 +6881,7 @@ function addEvents() {
     $('#title').classList.remove('hidden');
     $('#title').inert = false;
     $('#start').textContent = '이어서 배달하기';
+    $('#start').focus({ preventScroll: true });
   };
   $('#garageBtn').onclick = () => {
     if (!running || paused) return;
@@ -7341,7 +7359,8 @@ function routeCue(angle, distance) {
 }
 function updateCamera(dt) {
   if (!running) {
-    camera.position.set(Math.cos(simTime * 0.045) * 78, 58, Math.sin(simTime * 0.045) * 65);
+    const arc = calmView() ? 0 : simTime * 0.045;
+    camera.position.set(Math.cos(arc) * 78, 58, Math.sin(arc) * 65);
     camera.lookAt(0, 0, 2);
     return;
   }
@@ -7350,7 +7369,7 @@ function updateCamera(dt) {
   cameraHeading +=
     Math.atan2(Math.sin(yaw - cameraHeading), Math.cos(yaw - cameraHeading)) *
     (1 - Math.exp(-3 * dt));
-  const gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gentle = calmView();
   handoverFocus = THREE.MathUtils.lerp(
     handoverFocus,
     !gentle && !iso && stopTimer > 0 ? 1 : 0,
@@ -7989,6 +8008,136 @@ function music() {
   pulse();
 }
 
+let training = false,
+  lesson = 0;
+const prefersCalm = matchMedia('(prefers-reduced-motion: reduce)');
+function calmView() {
+  return !!save.calm || prefersCalm.matches;
+}
+function syncOptions() {
+  for (const key of ['contrast', 'calm', 'largePrint']) {
+    document.body.classList.toggle(key, !!save[key]);
+    const el = $('#' + key);
+    if (el) el.checked = !!save[key];
+  }
+}
+function startLessons() {
+  if (running && !training) return;
+  training = true;
+  lesson = 0;
+  const { volume, camSense, quality, largePrint, contrast, calm } = save;
+  save = {
+    ...defaults,
+    volume,
+    camSense,
+    quality,
+    largePrint,
+    contrast,
+    calm,
+    introSeen: true,
+    completed: [],
+    orders: [],
+    deliveryLog: [],
+  };
+  document.body.classList.add('training');
+  applySave();
+  spawnOrders();
+  startGame();
+  const o = orders.find((o) => o.main);
+  accept(o.id);
+  updateLesson();
+  updateNavigation();
+  $('#gameOver .warningNote').textContent = '연습을 종료해도 본편의 진행 상황은 그대로예요.';
+  $('#gameOver small').textContent = '다시 연습하거나 타이틀에서 본편을 시작하세요.';
+  $('#gameOverRestart').textContent = '다시 연습하기';
+  $('#gameOverRestart').onclick = startLessons;
+  $('#titleBtn').textContent = '연습 종료 · 타이틀로';
+  $('#gameOverTitle').onclick =
+    $('#titleBtn').onclick =
+    $('#endLessons').onclick =
+      () => location.reload();
+}
+function updateLesson() {
+  if (!training) return;
+  if (!lesson && Math.abs(speed) > 1) lesson = 1;
+  if (lesson === 1 && Math.abs(speed) < 0.12) lesson = 2;
+  const bread = orders.find((o) => o.mainIndex === 0);
+  if (bread?.state === 'cargo') lesson = 3;
+  if (save.mainDone) lesson = 4;
+  const message = [
+    'W 또는 ▲로 출발 · A와 D로 조향',
+    'Space 또는 ■을 눌러 멈추기',
+    '안내선을 따라 빵집 원 안에서 정차',
+    '빵을 실었어요 · 첫 배달지 원 안에서 정차',
+    '첫 배달 성공! 연습 종료 후 본편을 시작하세요',
+  ][lesson];
+  const el = $('#lessonCue');
+  if (el.textContent !== message) el.textContent = message;
+}
+function setupLessons() {
+  $('#start').insertAdjacentHTML('beforebegin', '<button id="practice">운전 연습</button>');
+  $('#practice').onclick = startLessons;
+  $('#practice').title = '첫 배달 연습 · 본편에 저장되지 않습니다';
+  $('#practice').textContent = '운전 연습 · 저장 안 함';
+  $('#hud').insertAdjacentHTML(
+    'beforeend',
+    '<div id="lesson"><span id="lessonCue" role="status"></span><button id="endLessons">연습 종료</button></div>',
+  );
+  $('#pause .modalCard h2').after(Object.assign(document.createElement('div'), { id: 'options' }));
+  for (const [key, title] of [
+    ['contrast', '고대비'],
+    ['largePrint', '큰 글씨'],
+    ['calm', '화면 움직임 줄이기'],
+  ]) {
+    const label = document.createElement('label'),
+      input = document.createElement('input');
+    input.id = key;
+    input.type = 'checkbox';
+    input.onchange = () => {
+      save[key] = input.checked;
+      syncOptions();
+      persist();
+    };
+    label.append(input, title);
+    $('#options').append(label);
+  }
+  syncOptions();
+  $('#notice').setAttribute('role', 'status');
+  $('#hazard').setAttribute('role', 'alert');
+}
+function rangeText() {
+  const flat = Math.floor(save.fuel / (FUEL_PER_METRE * (save.economy ? 0.8 : 1)));
+  let estimate = '다리 수리 후 주유 가능';
+  if (save.chapter >= 2) {
+    const cost = forecastFuel(findRoadRoute(car.position, spot('fuel').zone));
+    estimate = Number.isFinite(cost)
+      ? '주유소까지 약 ' +
+        cost.toFixed(1) +
+        ' L · ' +
+        (save.fuel <= cost ? '연료 부족' : save.fuel - cost < 4 ? '잔량 주의' : '도착 가능')
+      : '주유소 경로 확인 필요';
+  }
+  return '<p id="rangeText">평지 예상 주행 거리 ' + flat + ' m<br>' + estimate + '</p>';
+}
+function tripSummary() {
+  const nearest = spots.reduce((a, b) =>
+    planarDistance(a.zone, car.position) < planarDistance(b.zone, car.position) ? a : b,
+  );
+  return (
+    ' ' +
+    save.day +
+    '일째 · ' +
+    nearest.name +
+    ' 부근 · ' +
+    Math.round(Math.abs(speed) * 3.6) +
+    ' km/h · 배달 ' +
+    (save.mainDone + save.regularDone) +
+    '건 · ' +
+    save.coins +
+    ' 동전'
+  );
+}
+
 const coves = [
   ['달팽이 바위', '숲속 공방에서 야영장으로 가는 서쪽 굽이', -50, -56, 1, 0x399b87],
   ['진주 언덕', '해변 안내소와 큰 공원 사이의 바닷길', 67, 47, 1, 0xe67f65],
@@ -8237,9 +8386,24 @@ function renderLoft() {
   panel.querySelectorAll('[data-town]').forEach((b) => (b.onclick = () => invest(b.dataset.town)));
   $('#sleepHere').onclick = () => {
     if (!inOffice()) return;
+    const today = (save.ledger || []).filter((row) => row.day === save.day);
+    const net = today.reduce((n, row) => n + row.amount, 0);
+    const count = save.deliveryLog.filter((row) => row.day === save.day).length;
+    const summary =
+      save.day +
+      '일째 결산 · 배달 ' +
+      count +
+      '건 · 순수입 ' +
+      (net > 0 ? '+' : '') +
+      net +
+      ' 동전';
     gameTime = 0.29;
     nextDay();
     openGarage();
+    const result = document.createElement('p');
+    result.textContent = summary;
+    result.setAttribute('role', 'status');
+    $('#loft summary').after(result);
     updateHUD();
   };
 }
@@ -8269,7 +8433,7 @@ function makeCourier() {
   const cap = ellipsoid(d.face, [0.73, 0.29, 0.68], [0, 0.53, 0], uniforms[0]);
   const brim = ellipsoid(d.face, [0.7, 0.065, 0.51], [0, 0.47, 0.47], uniforms[0]);
   d.trim = [cap, brim, courier.children[0]];
-  d.trim.forEach((m) => (m.material = m.material.clone()));
+
   d.pin = labelSprite('E · 전달', 2.9);
   scene.add(d.pin);
   d.pin.visible = false;
@@ -8314,9 +8478,11 @@ function dressCourier() {
 }
 function boardVan() {
   walk = null;
+  document.body.classList.remove('onFoot');
   courier.visible = courier.userData.pin.visible = false;
   $('#walkButton').hidden = true;
   keys = {};
+  $('#touchInteract').setAttribute('aria-label', '차고 및 주유소 상호작용');
   $('#touchInteract').textContent = '차고 / 주유 · E';
 }
 function canCarry(o) {
@@ -8347,6 +8513,7 @@ function toggleWalking() {
     dir,
     Math.min(4.15, Math.max(3, Math.hypot(s.x - s.zone.x, s.z - s.zone.z) - 4.1)),
   );
+  if (s.id.endsWith('work')) end.set(s.zone.x + 3.65, 0, s.zone.z + 1.2);
   if (s.id === 'park') end.set(44, 0, 20);
   if (s.id === 'meadow') end.set(80, 0, 27);
   if (s.id === 'fuel') end.set(69, 0, -60);
@@ -8356,15 +8523,22 @@ function toggleWalking() {
   }
   const to = end.clone().sub(car.position).setY(0).normalize();
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  const start = car.position.clone().addScaledVector(right, right.dot(to) >= 0 ? 2.24 : -2.24);
+  const start = car.position
+    .clone()
+    .setY(0)
+    .addScaledVector(right, right.dot(to) >= 0 ? 2.24 : -2.24);
   const mid = start.clone().addScaledVector(to, Math.min(2.85, planarDistance(start, end) * 0.64));
   const path = new THREE.CatmullRomCurve3([start, mid, end]);
   walk = { o, path, u: 0, side, offset: 0, end };
+  document.body.classList.add('onFoot');
+  stopTimer = 0;
+  serviceId = null;
   keys = {};
   speed = 0;
   courier.visible = true;
   courier.userData.pin.visible = true;
   placeOnGround(courier.userData.pin, end.x, end.z, 3.4);
+  $('#touchInteract').setAttribute('aria-label', '현관 전달');
   $('#touchInteract').textContent = '현관 전달 · E';
   $('#walkButton').textContent = 'F · 차량 복귀';
   $('#walkButton').hidden = false;
@@ -8388,7 +8562,9 @@ function updateWalk(dt) {
     (leg, i) => (leg.rotation.x = Math.sin(m.u * 16 + i * Math.PI) * 0.53),
   );
   $('#prompt').classList.remove('hidden');
-  $('#prompt').textContent = m.u > 0.9 ? 'E · 초인종을 누르고 전달' : '▲ W · 현관으로 걷기';
+  courier.userData.pin.visible = m.u < 0.65;
+  const message = m.u > 0.9 ? 'E · 물품 전달하기' : '▲ W · 표시까지 걷기';
+  if ($('#prompt').textContent !== message) $('#prompt').textContent = message;
 }
 function handOver() {
   if (!walk || walk.u <= 0.9) {
@@ -8745,11 +8921,16 @@ function walkToWork(r, dt) {
   r.rotation.y = step > 0 ? Math.PI : 0;
   r.userData.striding = step !== 0;
 }
-function updateVillage() {
-  for (const id in shopHours) {
-    const s = spot(id);
-    s.lockerLamp.material.emissive.setHex(shopOpen(id) ? 0x196039 : 0xffaa18);
-  }
+let previousHour = -1;
+function updateVillage(force = false) {
+  const hour = Math.floor(gameTime * 24),
+    changed = force || previousHour !== hour;
+  previousHour = hour;
+  if (changed)
+    for (const id in shopHours) {
+      const s = spot(id);
+      s.lockerLamp.material.emissive.setHex(shopOpen(id) ? 0x196039 : 0xffaa18);
+    }
   for (const { g, x, z, tail } of pets) {
     const t = 0.42 * simTime + x;
     placeOnGround(
@@ -8761,6 +8942,7 @@ function updateVillage() {
     g.rotation.y = Math.atan2(1.45 * Math.cos(t), -0.54 * Math.sin(t));
     tail.rotation.z = 0.5 * Math.sin(7 * t);
   }
+  if (!changed) return;
   for (const el of $$('[data-shop]')) {
     const id = el.dataset.shop,
       h = shopHours[id],
@@ -8873,7 +9055,7 @@ function drawDash() {
   ctx.stroke();
   const hint = safetyHint() || (reverseView ? '후진 · 뒤쪽 시야' : '');
   $('#hazard').hidden = !hint;
-  $('#hazard').textContent = hint;
+  if ($('#hazard').textContent !== hint) $('#hazard').textContent = hint;
   if (simTime >= signalUntil) signalSide = 0;
   $$('#signals button').forEach((b, i) =>
     b.setAttribute('aria-pressed', String(signalSide === (i ? -1 : 1))),
@@ -9011,6 +9193,7 @@ function runChecks() {
     }
   };
   const fresh = () => {
+    boardVan();
     gameOver = false;
     save = {
       ...defaults,
@@ -9574,6 +9757,55 @@ function runChecks() {
       findSouvenir();
     }
     return save.coins === 105 && normaliseSave(savePayload()).souvenirs.length === 3;
+  });
+  fresh();
+  check('모든 배달지 중앙 정차 후 하차, 보행, 차량 복귀와 물품 유지', () => {
+    save.chapter = 5;
+    unlockWorld();
+    const o = orders.find((o) => o.main);
+    o.state = 'cargo';
+    for (const s of spots) {
+      at(s.id);
+      o.to = s.id;
+      toggleWalking();
+      if (!walk) throw Error(s.id);
+      keys.KeyW = true;
+      for (let i = 0; i < 165; i++) updateDrive(0.025);
+      if (walk.u < 0.99 || !courier.visible || !Number.isFinite(courier.position.y))
+        throw Error('보행 ' + s.id);
+      toggleWalking();
+      if (walk || courier.visible || !orders.includes(o)) return false;
+    }
+    return true;
+  });
+  fresh();
+  check('주행 거리·주유소 예상과 운행 종료 요약', () => {
+    at('post');
+    save.chapter = 2;
+    unlockWorld();
+    save.fuel = 60;
+    speed = 5;
+    return (
+      rangeText().includes('1500 m') &&
+      rangeText().includes('도착 가능') &&
+      tripSummary().includes('18 km/h')
+    );
+  });
+  fresh();
+  check('연습 중 저장 차단과 접근성 옵션 복원', () => {
+    const old = localStorage.getItem(SAVE_KEY);
+    training = true;
+    try {
+      save.coins = 700;
+      persist();
+      return (
+        old === localStorage.getItem(SAVE_KEY) &&
+        normaliseSave({ calm: true, largePrint: true, contrast: true }).contrast &&
+        !normaliseSave({ calm: 'off' }).calm
+      );
+    } finally {
+      training = false;
+    }
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

@@ -21,6 +21,7 @@ function normaliseSave(input) {
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   readAccounts(n);
+  for (const k of ['calm', 'contrast', 'largePrint']) n[k] = n[k] === true;
   n.souvenirs = coves
     .map((c, i) => i)
     .filter(
@@ -149,6 +150,7 @@ function applySave() {
   $('#start').textContent =
     save.mainDone || orders.some((o) => o.state !== 'new') ? '이어서 배달하기' : '배달 시작하기';
   dressCourier();
+  syncOptions();
   applyCosmetics();
   syncParcels();
   unlockWorld();
@@ -178,6 +180,7 @@ function refreshSaveStatus() {
   }
 }
 function persist(storage = null) {
+  if (training) return false;
   try {
     storage = storage || localStorage;
     const payload = JSON.stringify(savePayload()),

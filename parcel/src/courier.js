@@ -23,7 +23,7 @@ function makeCourier() {
   const cap = ellipsoid(d.face, [0.73, 0.29, 0.68], [0, 0.53, 0], uniforms[0]);
   const brim = ellipsoid(d.face, [0.7, 0.065, 0.51], [0, 0.47, 0.47], uniforms[0]);
   d.trim = [cap, brim, courier.children[0]];
-  d.trim.forEach((m) => (m.material = m.material.clone()));
+
   d.pin = labelSprite('E · 전달', 2.9);
   scene.add(d.pin);
   d.pin.visible = false;
@@ -68,9 +68,11 @@ function dressCourier() {
 }
 function boardVan() {
   walk = null;
+  document.body.classList.remove('onFoot');
   courier.visible = courier.userData.pin.visible = false;
   $('#walkButton').hidden = true;
   keys = {};
+  $('#touchInteract').setAttribute('aria-label', '차고 및 주유소 상호작용');
   $('#touchInteract').textContent = '차고 / 주유 · E';
 }
 function canCarry(o) {
@@ -101,6 +103,7 @@ function toggleWalking() {
     dir,
     Math.min(4.15, Math.max(3, Math.hypot(s.x - s.zone.x, s.z - s.zone.z) - 4.1)),
   );
+  if (s.id.endsWith('work')) end.set(s.zone.x + 3.65, 0, s.zone.z + 1.2);
   if (s.id === 'park') end.set(44, 0, 20);
   if (s.id === 'meadow') end.set(80, 0, 27);
   if (s.id === 'fuel') end.set(69, 0, -60);
@@ -110,15 +113,22 @@ function toggleWalking() {
   }
   const to = end.clone().sub(car.position).setY(0).normalize();
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  const start = car.position.clone().addScaledVector(right, right.dot(to) >= 0 ? 2.24 : -2.24);
+  const start = car.position
+    .clone()
+    .setY(0)
+    .addScaledVector(right, right.dot(to) >= 0 ? 2.24 : -2.24);
   const mid = start.clone().addScaledVector(to, Math.min(2.85, planarDistance(start, end) * 0.64));
   const path = new THREE.CatmullRomCurve3([start, mid, end]);
   walk = { o, path, u: 0, side, offset: 0, end };
+  document.body.classList.add('onFoot');
+  stopTimer = 0;
+  serviceId = null;
   keys = {};
   speed = 0;
   courier.visible = true;
   courier.userData.pin.visible = true;
   placeOnGround(courier.userData.pin, end.x, end.z, 3.4);
+  $('#touchInteract').setAttribute('aria-label', '현관 전달');
   $('#touchInteract').textContent = '현관 전달 · E';
   $('#walkButton').textContent = 'F · 차량 복귀';
   $('#walkButton').hidden = false;
@@ -142,7 +152,9 @@ function updateWalk(dt) {
     (leg, i) => (leg.rotation.x = Math.sin(m.u * 16 + i * Math.PI) * 0.53),
   );
   $('#prompt').classList.remove('hidden');
-  $('#prompt').textContent = m.u > 0.9 ? 'E · 초인종을 누르고 전달' : '▲ W · 현관으로 걷기';
+  courier.userData.pin.visible = m.u < 0.65;
+  const message = m.u > 0.9 ? 'E · 물품 전달하기' : '▲ W · 표시까지 걷기';
+  if ($('#prompt').textContent !== message) $('#prompt').textContent = message;
 }
 function handOver() {
   if (!walk || walk.u <= 0.9) {

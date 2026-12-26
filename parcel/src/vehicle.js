@@ -436,6 +436,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 }
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
+  const lastTrip = tripSummary();
   gameOver = true;
   boardVan();
   resetDashboard();
@@ -450,7 +451,11 @@ function endDrive(reason) {
     reason === 'fuel'
       ? '연료가 모두 소진되어 운행을 마쳤습니다. 다음에는 정상 주유소에서 미리 충전해 주세요.'
       : reason.userData.name + ' 주민과 차량이 부딪혔습니다.';
+  $('#gameOverMessage').textContent += lastTrip;
   const retained = {
+    contrast: save.contrast,
+    largePrint: save.largePrint,
+    calm: save.calm,
     studio: save.studio,
     paved: save.paved,
     loft: save.loft,

@@ -168,7 +168,7 @@ function renderOrders() {
       }),
   );
   refreshContracts();
-  updateVillage();
+  updateVillage(true);
   updateHUD();
 }
 function accept(id) {
@@ -311,8 +311,10 @@ function serviceOrder() {
 function updateService(dt) {
   if (gameOver) return;
   const o = serviceOrder();
-  $('#walkButton').hidden = !canCarry(o);
-  $('#walkButton').textContent = 'F · 직접 전달';
+  const showWalk = canCarry(o);
+  if ($('#walkButton').hidden === showWalk) $('#walkButton').hidden = !showWalk;
+  if (showWalk && $('#walkButton').textContent !== 'F · 직접 전달')
+    $('#walkButton').textContent = 'F · 직접 전달';
   if (canCarry(o) && save.doorMode) {
     $('#prompt').classList.remove('hidden');
     $('#prompt').textContent = 'F · 내려서 직접 전달 (+8)';

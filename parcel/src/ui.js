@@ -239,6 +239,7 @@ function addEvents() {
     $('#title').classList.remove('hidden');
     $('#title').inert = false;
     $('#start').textContent = '이어서 배달하기';
+    $('#start').focus({ preventScroll: true });
   };
   $('#garageBtn').onclick = () => {
     if (!running || paused) return;

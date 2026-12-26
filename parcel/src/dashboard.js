@@ -101,7 +101,7 @@ function drawDash() {
   ctx.stroke();
   const hint = safetyHint() || (reverseView ? '후진 · 뒤쪽 시야' : '');
   $('#hazard').hidden = !hint;
-  $('#hazard').textContent = hint;
+  if ($('#hazard').textContent !== hint) $('#hazard').textContent = hint;
   if (simTime >= signalUntil) signalSide = 0;
   $$('#signals button').forEach((b, i) =>
     b.setAttribute('aria-pressed', String(signalSide === (i ? -1 : 1))),

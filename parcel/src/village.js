@@ -85,11 +85,16 @@ function walkToWork(r, dt) {
   r.rotation.y = step > 0 ? Math.PI : 0;
   r.userData.striding = step !== 0;
 }
-function updateVillage() {
-  for (const id in shopHours) {
-    const s = spot(id);
-    s.lockerLamp.material.emissive.setHex(shopOpen(id) ? 0x196039 : 0xffaa18);
-  }
+let previousHour = -1;
+function updateVillage(force = false) {
+  const hour = Math.floor(gameTime * 24),
+    changed = force || previousHour !== hour;
+  previousHour = hour;
+  if (changed)
+    for (const id in shopHours) {
+      const s = spot(id);
+      s.lockerLamp.material.emissive.setHex(shopOpen(id) ? 0x196039 : 0xffaa18);
+    }
   for (const { g, x, z, tail } of pets) {
     const t = 0.42 * simTime + x;
     placeOnGround(
@@ -101,6 +106,7 @@ function updateVillage() {
     g.rotation.y = Math.atan2(1.45 * Math.cos(t), -0.54 * Math.sin(t));
     tail.rotation.z = 0.5 * Math.sin(7 * t);
   }
+  if (!changed) return;
   for (const el of $$('[data-shop]')) {
     const id = el.dataset.shop,
       h = shopHours[id],

@@ -114,6 +114,7 @@ function runChecks() {
     }
   };
   const fresh = () => {
+    boardVan();
     gameOver = false;
     save = {
       ...defaults,
@@ -677,6 +678,55 @@ function runChecks() {
       findSouvenir();
     }
     return save.coins === 105 && normaliseSave(savePayload()).souvenirs.length === 3;
+  });
+  fresh();
+  check('모든 배달지 중앙 정차 후 하차, 보행, 차량 복귀와 물품 유지', () => {
+    save.chapter = 5;
+    unlockWorld();
+    const o = orders.find((o) => o.main);
+    o.state = 'cargo';
+    for (const s of spots) {
+      at(s.id);
+      o.to = s.id;
+      toggleWalking();
+      if (!walk) throw Error(s.id);
+      keys.KeyW = true;
+      for (let i = 0; i < 165; i++) updateDrive(0.025);
+      if (walk.u < 0.99 || !courier.visible || !Number.isFinite(courier.position.y))
+        throw Error('보행 ' + s.id);
+      toggleWalking();
+      if (walk || courier.visible || !orders.includes(o)) return false;
+    }
+    return true;
+  });
+  fresh();
+  check('주행 거리·주유소 예상과 운행 종료 요약', () => {
+    at('post');
+    save.chapter = 2;
+    unlockWorld();
+    save.fuel = 60;
+    speed = 5;
+    return (
+      rangeText().includes('1500 m') &&
+      rangeText().includes('도착 가능') &&
+      tripSummary().includes('18 km/h')
+    );
+  });
+  fresh();
+  check('연습 중 저장 차단과 접근성 옵션 복원', () => {
+    const old = localStorage.getItem(SAVE_KEY);
+    training = true;
+    try {
+      save.coins = 700;
+      persist();
+      return (
+        old === localStorage.getItem(SAVE_KEY) &&
+        normaliseSave({ calm: true, largePrint: true, contrast: true }).contrast &&
+        !normaliseSave({ calm: 'off' }).calm
+      );
+    } finally {
+      training = false;
+    }
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

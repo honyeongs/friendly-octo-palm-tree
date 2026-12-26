@@ -109,6 +109,7 @@ function renderJournal() {
     '일' +
     (winter() ? ' · 눈길 제동 주의' : '') +
     '</p>' +
+    rangeText() +
     accounts() +
     album() +
     '<strong>' +

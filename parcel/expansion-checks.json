@@ -1,6 +1,6 @@
 {
-  "passed": 96,
-  "total": 96,
+  "passed": 112,
+  "total": 112,
   "results": [
     {
       "name": "모든 정차 구역 충돌 없이 접근 가능",
@@ -88,6 +88,62 @@
     },
     {
       "name": "엔딩 후 섬 일주 중복 방지·저장 복귀·반복 보상",
+      "pass": true
+    },
+    {
+      "name": "회전 미니맵과 수동 신호·후진 시야 복원",
+      "pass": true
+    },
+    {
+      "name": "앞뒤 보행자 경고",
+      "pass": true
+    },
+    {
+      "name": "영업 경계와 무인 보관함",
+      "pass": true
+    },
+    {
+      "name": "출근·퇴근과 접근 차량 앞 횡단 대기",
+      "pass": true
+    },
+    {
+      "name": "해의 방향·구름 그림자·연못 반사 품질 전환",
+      "pass": true
+    },
+    {
+      "name": "변동 유가·거래 기록·정비·잔액 보호",
+      "pass": true
+    },
+    {
+      "name": "네 계절 풍경·축제 주문과 설면 제동",
+      "pass": true
+    },
+    {
+      "name": "직접 배달 · 자동 완료 방지와 보너스",
+      "pass": true
+    },
+    {
+      "name": "공방 복원 · 입주와 포장, 다음 날 주문 유지",
+      "pass": true
+    },
+    {
+      "name": "긴급 배달과 겨울 고립 구호 · 시간 보너스와 당일 중복 방지",
+      "pass": true
+    },
+    {
+      "name": "숨은 명소 3곳 도로 접근·배지 수집·보상 중복 차단",
+      "pass": true
+    },
+    {
+      "name": "모든 배달지 중앙 정차 후 하차, 보행, 차량 복귀와 물품 유지",
+      "pass": true
+    },
+    {
+      "name": "주행 거리·주유소 예상과 운행 종료 요약",
+      "pass": true
+    },
+    {
+      "name": "연습 중 저장 차단과 접근성 옵션 복원",
       "pass": true
     },
     {
@@ -358,12 +414,12 @@
       "name": "실제 시간 흐름과 자정, 적재 시간 반영",
       "pass": true,
       "day": 3,
-      "coins": 613
+      "coins": 632
     },
     {
       "name": "15개 주요 주문 연속 실제 가속·조향·정차·수령·배달",
       "pass": true,
-      "metres": 2971,
+      "metres": 2970,
       "simulatedMinutes": 17.5
     },
     {
@@ -372,7 +428,7 @@
       "stops": [
         {
           "before": 20.4,
-          "cost": 86,
+          "cost": 77,
           "drive": {
             "target": "fuel",
             "seconds": 21.2,
@@ -384,61 +440,61 @@
         },
         {
           "before": 21.3,
-          "cost": 97,
+          "cost": 87,
           "drive": {
             "target": "fuel",
             "seconds": 63.9,
             "at": [
-              71.14,
+              71.13,
               -57.75
             ]
           }
         },
         {
-          "before": 23.1,
-          "cost": 91,
+          "before": 17.1,
+          "cost": 92,
           "drive": {
             "target": "fuel",
-            "seconds": 51.6,
+            "seconds": 20.7,
             "at": [
               71.11,
-              -57.77
+              -57.8
             ]
           }
         },
         {
-          "before": 17.1,
-          "cost": 91,
+          "before": 23.5,
+          "cost": 83,
           "drive": {
             "target": "fuel",
-            "seconds": 15.3,
+            "seconds": 55.8,
             "at": [
-              71.14,
-              -57.89
+              71.19,
+              -57.82
             ]
           }
         },
         {
-          "before": 18.4,
-          "cost": 106,
+          "before": 19.1,
+          "cost": 90,
           "drive": {
             "target": "fuel",
-            "seconds": 70.4,
+            "seconds": 15.2,
             "at": [
-              71.13,
-              -57.81
+              71.08,
+              -57.97
             ]
           }
         },
         {
-          "before": 22.4,
-          "cost": 103,
+          "before": 23.3,
+          "cost": 97,
           "drive": {
             "target": "fuel",
-            "seconds": 89.5,
+            "seconds": 55.4,
             "at": [
-              71.16,
-              -57.76
+              71.09,
+              -57.84
             ]
           }
         }
@@ -450,55 +506,55 @@
       "destinations": [
         {
           "target": "home7",
-          "seconds": 15.3,
+          "seconds": 38.4,
           "at": [
-            71.11,
-            -38.05
+            71.08,
+            -37.92
           ]
         },
         {
           "target": "home8",
-          "seconds": 49.8,
+          "seconds": 56.3,
           "at": [
-            91.24,
-            -37.42
+            91.21,
+            -37.41
           ]
         },
         {
           "target": "home9",
-          "seconds": 59.4,
+          "seconds": 77,
           "at": [
-            107.37,
-            -55.2
+            107.39,
+            -55.24
           ]
         },
         {
           "target": "home10",
-          "seconds": 74.9,
+          "seconds": 15.4,
           "at": [
-            89.22,
-            -80.48
+            89.24,
+            -80.47
           ]
         },
         {
           "target": "home11",
           "seconds": 55.7,
           "at": [
-            69.18,
+            69.17,
             -84.65
           ]
         },
         {
           "target": "home12",
-          "seconds": 36.7,
+          "seconds": 47.5,
           "at": [
-            48.89,
-            -83.79
+            48.88,
+            -83.8
           ]
         },
         {
           "target": "meadow",
-          "seconds": 56.6,
+          "seconds": 34.3,
           "at": [
             77.14,
             32.81
@@ -506,58 +562,66 @@
         },
         {
           "target": "forest",
-          "seconds": 38,
+          "seconds": 38.9,
           "at": [
-            -34.11,
+            -34.13,
             -46.86
           ]
         },
         {
           "target": "camp",
-          "seconds": 32,
+          "seconds": 42.7,
           "at": [
-            -24.15,
+            -24.16,
             -76.29
           ]
         },
         {
           "target": "farm",
-          "seconds": 20.3,
+          "seconds": 51.4,
           "at": [
-            8.19,
-            60.42
+            8.2,
+            60.43
           ]
         },
         {
           "target": "coast",
-          "seconds": 106.6,
+          "seconds": 43.5,
           "at": [
-            33.09,
-            63.09
+            36.86,
+            62.98
           ]
         },
         {
           "target": "mill",
-          "seconds": 40.2,
+          "seconds": 63.8,
           "at": [
             14.97,
-            -53.15
+            -53.12
           ]
         },
         {
           "target": "observatory",
-          "seconds": 41.6,
+          "seconds": 67.5,
           "at": [
-            56.11,
+            56.16,
             -104
           ]
         }
       ],
-      "totalMetres": 7254,
-      "simulatedMinutes": 41.6
+      "totalMetres": 7001,
+      "simulatedMinutes": 40.4
     },
     {
       "name": "키보드 가속·정지·카메라 전환·지도 확대·저장",
+      "pass": true
+    },
+    {
+      "name": "연습 모드 가속·제동·종료 후 본편 연료·위치·주문과 접근성 설정 유지",
+      "pass": true
+    },
+    {
+      "name": "키보드 하차·직접 전달과 보너스 자동 저장",
       "pass": true
     },
     {
@@ -806,17 +870,17 @@
       "order": 13,
       "pickup": {
         "target": "harbor",
-        "seconds": 76.9,
+        "seconds": 76.8,
         "at": [
-          -40.33,
-          -20.12
+          -40.34,
+          -20.13
         ]
       },
       "delivery": {
         "target": "home11",
         "seconds": 55.6,
         "at": [
-          69.13,
+          69.14,
           -84.64
         ]
       }
@@ -827,16 +891,16 @@
         "target": "home10",
         "seconds": 6.1,
         "at": [
-          89.18,
-          -80.48
+          89.14,
+          -80.49
         ]
       },
       "delivery": {
         "target": "post",
         "seconds": 85.7,
         "at": [
-          -30.15,
-          30.88
+          -30.14,
+          30.87
         ]
       }
     },
@@ -847,7 +911,7 @@
         "seconds": 23.5,
         "at": [
           45.27,
-          22.28
+          22.29
         ]
       },
       "delivery": {

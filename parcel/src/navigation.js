@@ -9,7 +9,8 @@ function routeCue(angle, distance) {
 }
 function updateCamera(dt) {
   if (!running) {
-    camera.position.set(Math.cos(simTime * 0.045) * 78, 58, Math.sin(simTime * 0.045) * 65);
+    const arc = calmView() ? 0 : simTime * 0.045;
+    camera.position.set(Math.cos(arc) * 78, 58, Math.sin(arc) * 65);
     camera.lookAt(0, 0, 2);
     return;
   }
@@ -18,7 +19,7 @@ function updateCamera(dt) {
   cameraHeading +=
     Math.atan2(Math.sin(yaw - cameraHeading), Math.cos(yaw - cameraHeading)) *
     (1 - Math.exp(-3 * dt));
-  const gentle = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gentle = calmView();
   handoverFocus = THREE.MathUtils.lerp(
     handoverFocus,
     !gentle && !iso && stopTimer > 0 ? 1 : 0,

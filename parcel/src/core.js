@@ -200,6 +200,7 @@ function init() {
   applySave();
   buildRoadGraph();
   setupDash();
+  setupLessons();
   spawnOrders();
   addEvents();
   setQuality();
@@ -300,6 +301,7 @@ function updateWorld(dt, t) {
     $('#speedValue').textContent =
       (speed < -0.12 ? 'R · ' : '') + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     refreshContracts();
+    updateLesson();
     updateNavigation();
     if (!releaseTestDriving) drawDash();
   }
