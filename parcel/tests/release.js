@@ -615,6 +615,35 @@ function runChecks() {
     return !walk && save.coins === 61 && save.mainDone === 1;
   });
   fresh();
+  check('공방 복원 · 입주와 포장, 다음 날 주문 유지', () => {
+    at('post');
+    save.coins = 380;
+    openGarage();
+    if (invest('studio')) return false;
+    save.mainDone = 3;
+    save.completed = [0, 1, 2];
+    save.chapter = 2;
+    unlockWorld();
+    if (
+      !invest('studio') ||
+      !artist.visible ||
+      invest('studio') ||
+      !invest('paved') ||
+      !invest('loft')
+    )
+      return false;
+    const o = orders.find((o) => o.from === 'home6');
+    o.state = 'accepted';
+    $('#sleepHere').click();
+    return (
+      save.day === 2 &&
+      save.coins === 20 &&
+      surfaceAt(53, -82) === 'road' &&
+      orders.includes(o) &&
+      normaliseSave(savePayload()).studio
+    );
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

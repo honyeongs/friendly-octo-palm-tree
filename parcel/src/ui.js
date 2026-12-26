@@ -426,6 +426,7 @@ function openGarage() {
     $('#garageItems').prepend(repairButton);
   }
   renderFleet();
+  renderLoft();
   setModal('garage');
 }
 function buy(k) {

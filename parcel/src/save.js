@@ -21,6 +21,7 @@ function normaliseSave(input) {
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   readAccounts(n);
+  for (const [key] of improvements) n[key] = n[key] === true;
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
     .filter((x) => x && typeof x === 'object')

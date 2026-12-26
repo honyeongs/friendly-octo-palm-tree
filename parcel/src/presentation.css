@@ -356,3 +356,4 @@ summary {cursor:pointer}
 @media(max-width:760px),(pointer:coarse){#dash{bottom:172px;left:10px;width:100px}#signals button{padding:6px 10px}#hazard{top:28%;font-size:12px}}@media(max-height:550px){#dash{width:74px;bottom:146px}#signals{display:none}}
 .shopSchedule{font-size:12px;color:#226051;margin-top:4px;line-height:1.55}
 #walkButton{position:absolute;pointer-events:auto;bottom:108px;left:50%;transform:translateX(-50%);z-index:5}#walkButton[hidden]{display:none!important}#uniform{font-size:14px;margin:10px 0}#uniform button{padding:6px;margin:3px}#uniform button[aria-pressed=true]{outline:2px solid #15584d}#uniform p{font-size:13px;margin:4px}
+#loft{background:#fff6da;color:#254744;border-radius:14px;padding:12px;margin:0 0 12px;text-align:left}#loft summary{cursor:pointer;font-weight:bold}#loft button{font-size:13px;padding:8px;margin:3px}#loft p{margin:6px 0;font-size:13px}

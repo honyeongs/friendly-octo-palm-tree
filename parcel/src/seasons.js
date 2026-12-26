@@ -48,11 +48,7 @@ function changeSeason() {
       .copy(roof.userData.original)
       .lerp(new THREE.Color(0xf1f7ff), winter() ? 0.88 : 0);
   }
-  for (const road of scene.children.filter((o) => o.userData.paved)) {
-    road.material.color.set(
-      winter() ? 0x96acb9 : road.userData.curve.userData.kind === 'dirt' ? 0xc89966 : C.road,
-    );
-  }
+  refreshRoadPaint();
   petalPoints.material.color.set(seasons[k][6]);
   petalPoints.material.size = winter() ? 0.2 : 0.135;
   rainPoints.material.color.set(winter() ? 0xffffff : 0xcbe5eb);

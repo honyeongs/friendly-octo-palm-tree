@@ -26,6 +26,7 @@ function spawnOrders() {
   }
   changeSeason();
   seasonalOffer();
+  studioOffer();
   refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
@@ -231,6 +232,7 @@ function complete(o) {
   const progress = recordDelivery(o, parking, extra);
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
+  if (o.from === 'home6') save.printDay = save.day;
   if (fairInfo(o)) save.fairDay = save.day;
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -276,6 +278,7 @@ function complete(o) {
   persist();
 }
 function unlockWorld() {
+  syncTown();
   scene.userData.bridge.visible = save.chapter >= 2;
   gateGroups[0].visible = save.chapter < 2;
   gateGroups[1].visible = save.chapter < 3;

@@ -832,6 +832,7 @@ function makeWorld() {
   stars = pointField(260, 0xfff2c4, 0.28, 150, 35, 85);
   fireflies = pointField(55, 0xffec80, 0.15, 60, 0.5, 5);
   setupVillage();
+  makeTownProjects();
   makeDetails();
   makeVerge();
   makeWeather();
@@ -889,7 +890,9 @@ function indexSurface(curve, width, kind) {
 }
 function surfaceAt(x, z) {
   const samples = roadCells.get(Math.floor(x / 6) * 1000 + Math.floor(z / 6)) || [];
-  for (const p of samples) if ((x - p.x) ** 2 + (z - p.z) ** 2 <= p.r2) return p.kind;
+  for (const p of samples)
+    if ((x - p.x) ** 2 + (z - p.z) ** 2 <= p.r2)
+      return save?.paved && p.kind === 'dirt' ? 'road' : p.kind;
   if (spots.some((s) => Math.hypot(x - s.zone.x, z - s.zone.z) < 3.25)) return 'road';
   return 'grass';
 }
