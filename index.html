@@ -391,6 +391,7 @@ summary {cursor:pointer}
 #dash{position:absolute;bottom:14px;left:18px;width:146px;pointer-events:auto}#radarBtn{width:100%;display:block;aspect-ratio:1;padding:0;border:5px solid #fffcf0;border-radius:50%;overflow:hidden;box-shadow:0 2px 12px #18363245}#radar{width:100%;display:block}#signals{display:flex;gap:8px;justify-content:center;margin-top:5px}#signals button{padding:5px 13px}#signals [aria-pressed=true]{background:#ffba53}#hazard{position:absolute;left:50%;transform:translateX(-50%);top:23%;padding:7px 13px;border-radius:15px;background:#953e2e;color:white;font-weight:700}#help{bottom:212px;left:16px}
 @media(max-width:760px),(pointer:coarse){#dash{bottom:172px;left:10px;width:100px}#signals button{padding:6px 10px}#hazard{top:28%;font-size:12px}}@media(max-height:550px){#dash{width:74px;bottom:146px}#signals{display:none}}
 .shopSchedule{font-size:12px;color:#226051;margin-top:4px;line-height:1.55}
+#walkButton{position:absolute;pointer-events:auto;bottom:108px;left:50%;transform:translateX(-50%);z-index:5}#walkButton[hidden]{display:none!important}#uniform{font-size:14px;margin:10px 0}#uniform button{padding:6px;margin:3px}#uniform button[aria-pressed=true]{outline:2px solid #15584d}#uniform p{font-size:13px;margin:4px}
 
 </style>
 </head>
@@ -916,8 +917,10 @@ function init() {
   batchScenery();
   buildSpatialIndex();
   makeCar();
+  makeCourier();
   makeMarker();
   setupExpandedHUD();
+  courierControls();
   applySave();
   buildRoadGraph();
   setupDash();
@@ -4977,6 +4980,10 @@ function updateDrive(dt, input = null) {
     endDrive('fuel');
     return;
   }
+  if (walk) {
+    updateWalk(dt);
+    return;
+  }
   const previous = car.position.clone(),
     previousYaw = yaw;
   const acc =
@@ -5126,6 +5133,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
   gameOver = true;
+  boardVan();
   resetDashboard();
   speed = 0;
   steer = 0;
@@ -5139,6 +5147,8 @@ function endDrive(reason) {
       ? '연료가 모두 소진되어 운행을 마쳤습니다. 다음에는 정상 주유소에서 미리 충전해 주세요.'
       : reason.userData.name + ' 주민과 차량이 부딪혔습니다.';
   const retained = {
+    uniform: save.uniform,
+    doorMode: save.doorMode,
     volume: save.volume,
     quality: save.quality,
     camSense: save.camSense,
@@ -5978,6 +5988,7 @@ function spot(id) {
   return spots.find((s) => s.id === id);
 }
 function interact() {
+  if (walk && !paused && !mapOpen) return handOver();
   if (!running || paused || mapOpen || Math.abs(speed) > 0.12) return;
   if (nearSpot?.id === 'fuel') openFuelStation();
   else if (nearSpot?.id === 'post' && !serviceOrder()) openGarage();
@@ -5991,7 +6002,7 @@ function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
-  const extra = extraPay(o);
+  const extra = extraPay(o) + (o.inPerson ? 8 : 0);
   const progress = recordDelivery(o, parking, extra);
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
@@ -6065,6 +6076,14 @@ function serviceOrder() {
 function updateService(dt) {
   if (gameOver) return;
   const o = serviceOrder();
+  $('#walkButton').hidden = !canCarry(o);
+  $('#walkButton').textContent = 'F · 직접 전달';
+  if (canCarry(o) && save.doorMode) {
+    $('#prompt').classList.remove('hidden');
+    $('#prompt').textContent = 'F · 내려서 직접 전달 (+8)';
+    stopTimer = 0;
+    return;
+  }
   if (!o) {
     stopTimer = 0;
     serviceId = null;
@@ -6425,10 +6444,12 @@ function normaliseSave(input) {
       n.orders.some((o) => o.id === n.fuelReturnId && o.state !== 'new'))
       ? n.fuelReturnId
       : null;
+  n.doorMode = n.doorMode === true;
   n.version = 4;
   return n;
 }
 function applySave() {
+  boardVan();
   gameOver = false;
   save = normaliseSave(save);
   orders = save.orders.map((o) => ({ ...o }));
@@ -6466,6 +6487,7 @@ function applySave() {
   $('#camSense').value = save.camSense;
   $('#start').textContent =
     save.mainDone || orders.some((o) => o.state !== 'new') ? '이어서 배달하기' : '배달 시작하기';
+  dressCourier();
   applyCosmetics();
   syncParcels();
   unlockWorld();
@@ -6557,6 +6579,7 @@ async function importSave(event) {
   }
 }
 function recoverVehicle() {
+  boardVan();
   const candidates = navGraph
     .map((n) => n.p)
     .filter((p) => canDrive(p.x, p.z, true) && !residentCollision(p, p));
@@ -6708,6 +6731,7 @@ function addEvents() {
     }
     if (mapOpen) return;
     keys[e.code] = true;
+    if (e.code === 'KeyF') toggleWalking();
     if (e.code === 'KeyE') interact();
     if (e.code === 'KeyQ' || e.code === 'KeyR') toggleSignal(e.code === 'KeyQ' ? 1 : -1);
     if (e.code === 'KeyH') tone('horn');
@@ -6804,6 +6828,7 @@ function addEvents() {
   };
   $('#titleBtn').onclick = () => {
     persist();
+    boardVan();
     running = false;
     speed = steer = 0;
     setModal(null);
@@ -7319,6 +7344,11 @@ function updateCamera(dt) {
         ? new THREE.Vector3(-23, 29, 25)
         : dir.multiplyScalar(-15 - Math.abs(speed) * 0.35).add(new THREE.Vector3(0, 11, 0)),
     );
+  if (walk) {
+    focus.copy(courier.position);
+    focus.y += 1.6;
+    desired.copy(focus).add(new THREE.Vector3(4, 8, 9));
+  }
   const safe = safeCameraPosition(focus, desired);
   cameraLift = THREE.MathUtils.lerp(
     cameraLift,
@@ -7928,6 +7958,164 @@ function music() {
   document.addEventListener('visibilitychange', syncAudio);
   ctx.parcelTimer = setInterval(pulse, 80);
   pulse();
+}
+
+let courier,
+  walk = null;
+const uniforms = [0x247771, 0xce5742, 0x5069a1, 0xd7983c];
+function makeCourier() {
+  addResident('배달부', 0, 0, uniforms[0]);
+  courier = residents.pop();
+  courier.visible = false;
+  const d = courier.userData;
+  d.legs = [];
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(0.23 * side, 0.75, 0);
+    courier.add(leg);
+    d.legs.push(leg);
+    ellipsoid(leg, [0.16, 0.38, 0.16], [0, -0.28, 0], 0x385060);
+    ellipsoid(leg, [0.17, 0.15, 0.23], [0, -0.58, 0.06], C.wood);
+    ellipsoid(courier, [0.17, 0.19, 0.39], [0.5 * side, 1.43, 0.29], C.cream);
+  }
+  const bag = roundedBox(0.96, 0.72, 0.69, 0.07, 0xd5975b);
+  bag.position.set(0, 1.4, 0.72);
+  courier.add(bag);
+  bag.add(roundedBox(0.16, 0.73, 0.71, 0.03, C.cream));
+  const cap = ellipsoid(d.face, [0.73, 0.29, 0.68], [0, 0.53, 0], uniforms[0]);
+  const brim = ellipsoid(d.face, [0.7, 0.065, 0.51], [0, 0.47, 0.47], uniforms[0]);
+  d.trim = [cap, brim, courier.children[0]];
+  d.trim.forEach((m) => (m.material = m.material.clone()));
+  d.pin = labelSprite('E · 전달', 2.9);
+  scene.add(d.pin);
+  d.pin.visible = false;
+}
+function courierControls() {
+  const menu = document.createElement('section');
+  menu.id = 'uniform';
+  $('#pause .modalCard h2').after(menu);
+  menu.innerHTML =
+    '<label><input type="checkbox" id="doorMode"> 직접 전달 · 현관에서 +8 동전</label><p>목적지 정차 후 F로 하차 · W 전진 · E 전달 · F 복귀</p>배달복 ' +
+    ['청록', '산호', '남색', '노랑']
+      .map((v, i) => '<button data-uniform="' + i + '">' + v + '</button>')
+      .join('');
+  $('#doorMode').onchange = (e) => {
+    save.doorMode = e.target.checked;
+    if (!save.doorMode) boardVan();
+    persist();
+  };
+  $$('[data-uniform]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        save.uniform = +b.dataset.uniform;
+        dressCourier();
+        persist();
+      }),
+  );
+  const b = document.createElement('button');
+  b.id = 'walkButton';
+  b.hidden = true;
+  $('#hud').append(b);
+  b.onclick = toggleWalking;
+}
+function dressCourier() {
+  const i = Number.isInteger(save.uniform) && uniforms[save.uniform] ? save.uniform : 0;
+  save.uniform = i;
+  courier.userData.trim.forEach((m) => m.material.color.setHex(uniforms[i]));
+  $('#doorMode').checked = save.doorMode === true;
+  $$('[data-uniform]').forEach((b, k) => {
+    b.style.borderBottom = '4px solid #' + uniforms[k].toString(16);
+    b.setAttribute('aria-pressed', String(k === i));
+  });
+}
+function boardVan() {
+  walk = null;
+  courier.visible = courier.userData.pin.visible = false;
+  $('#walkButton').hidden = true;
+  keys = {};
+  $('#touchInteract').textContent = '차고 / 주유 · E';
+}
+function canCarry(o) {
+  return (
+    o?.state === 'cargo' &&
+    deliveryStop(o) === o.to &&
+    nearSpot?.id === o.to &&
+    Math.abs(speed) < 0.12
+  );
+}
+function toggleWalking() {
+  if (!running || paused || mapOpen) return;
+  if (walk) {
+    boardVan();
+    return;
+  }
+  const o = serviceOrder();
+  if (!canCarry(o)) {
+    notify('배달 목적지 원 안에 정차한 뒤 내려 주세요');
+    return;
+  }
+  const s = nearSpot,
+    dir = new THREE.Vector3(s.x - s.zone.x, 0, s.z - s.zone.z);
+  if (dir.length() < 1) dir.set(1, 0, 0);
+  dir.normalize();
+  const side = new THREE.Vector3(-dir.z, 0, dir.x);
+  const end = new THREE.Vector3(s.zone.x, 0, s.zone.z).addScaledVector(
+    dir,
+    Math.min(4.15, Math.max(3, Math.hypot(s.x - s.zone.x, s.z - s.zone.z) - 4.1)),
+  );
+  if (s.id === 'park') end.set(44, 0, 20);
+  if (s.id === 'meadow') end.set(80, 0, 27);
+  if (s.id === 'fuel') end.set(69, 0, -60);
+  if (planarDistance(end, car.position) < 3.35) {
+    notify('차가 입구와 가까워요 · 원 중앙에 다시 정차하세요');
+    return;
+  }
+  const to = end.clone().sub(car.position).setY(0).normalize();
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const start = car.position.clone().addScaledVector(right, right.dot(to) >= 0 ? 2.24 : -2.24);
+  const mid = start.clone().addScaledVector(to, Math.min(2.85, planarDistance(start, end) * 0.64));
+  const path = new THREE.CatmullRomCurve3([start, mid, end]);
+  walk = { o, path, u: 0, side, offset: 0, end };
+  keys = {};
+  speed = 0;
+  courier.visible = true;
+  courier.userData.pin.visible = true;
+  placeOnGround(courier.userData.pin, end.x, end.z, 3.4);
+  $('#touchInteract').textContent = '현관 전달 · E';
+  $('#walkButton').textContent = 'F · 차량 복귀';
+  $('#walkButton').hidden = false;
+  updateWalk(0);
+}
+function updateWalk(dt) {
+  const m = walk,
+    step = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  m.u = THREE.MathUtils.clamp(m.u + (step * dt * 2.7) / Math.max(1, m.path.getLength()), 0, 1);
+  m.offset = THREE.MathUtils.clamp(
+    m.offset +
+      dt * 2 * ((keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0)),
+    -0.65,
+    0.65,
+  );
+  const p = m.path.getPointAt(m.u).addScaledVector(m.side, m.offset * Math.sin(Math.PI * m.u)),
+    f = m.path.getTangentAt(m.u);
+  placeOnGround(courier, p.x, p.z);
+  courier.rotation.y = Math.atan2(f.x, f.z) + (step < 0 ? Math.PI : 0);
+  courier.userData.legs.forEach(
+    (leg, i) => (leg.rotation.x = Math.sin(m.u * 16 + i * Math.PI) * 0.53),
+  );
+  $('#prompt').classList.remove('hidden');
+  $('#prompt').textContent = m.u > 0.9 ? 'E · 초인종을 누르고 전달' : '▲ W · 현관으로 걷기';
+}
+function handOver() {
+  if (!walk || walk.u <= 0.9) {
+    notify('표시된 곳까지 조금 더 걸어가세요');
+    return;
+  }
+  const o = walk.o;
+  boardVan();
+  o.inPerson = true;
+  tone('accept');
+  complete(o);
 }
 
 const seasons = [
@@ -9028,6 +9216,20 @@ function runChecks() {
         seasonalGrip(profile(), 3, { tires: true }).braking &&
       !flowerInstances.visible
     );
+  });
+  fresh();
+  check('직접 배달 · 자동 완료 방지와 보너스', () => {
+    const o = orders.find((o) => o.main);
+    o.state = 'cargo';
+    save.doorMode = true;
+    at(o.to);
+    waitService();
+    toggleWalking();
+    if (!walk) throw Error('하차');
+    keys.KeyW = true;
+    for (let i = 0; i < 100; i++) updateDrive(0.025);
+    handOver();
+    return !walk && save.coins === 61 && save.mainDone === 1;
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

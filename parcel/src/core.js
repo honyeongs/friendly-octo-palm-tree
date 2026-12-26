@@ -192,8 +192,10 @@ function init() {
   batchScenery();
   buildSpatialIndex();
   makeCar();
+  makeCourier();
   makeMarker();
   setupExpandedHUD();
+  courierControls();
   applySave();
   buildRoadGraph();
   setupDash();

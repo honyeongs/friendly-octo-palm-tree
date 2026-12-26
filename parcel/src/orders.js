@@ -213,6 +213,7 @@ function spot(id) {
   return spots.find((s) => s.id === id);
 }
 function interact() {
+  if (walk && !paused && !mapOpen) return handOver();
   if (!running || paused || mapOpen || Math.abs(speed) > 0.12) return;
   if (nearSpot?.id === 'fuel') openFuelStation();
   else if (nearSpot?.id === 'post' && !serviceOrder()) openGarage();
@@ -226,7 +227,7 @@ function complete(o) {
   if (!orders.includes(o) || o.state !== 'cargo') return;
   const bonus = Math.max(0, 12 - Math.floor(o.age / 40) * 3);
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
-  const extra = extraPay(o);
+  const extra = extraPay(o) + (o.inPerson ? 8 : 0);
   const progress = recordDelivery(o, parking, extra);
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
@@ -300,6 +301,14 @@ function serviceOrder() {
 function updateService(dt) {
   if (gameOver) return;
   const o = serviceOrder();
+  $('#walkButton').hidden = !canCarry(o);
+  $('#walkButton').textContent = 'F · 직접 전달';
+  if (canCarry(o) && save.doorMode) {
+    $('#prompt').classList.remove('hidden');
+    $('#prompt').textContent = 'F · 내려서 직접 전달 (+8)';
+    stopTimer = 0;
+    return;
+  }
   if (!o) {
     stopTimer = 0;
     serviceId = null;

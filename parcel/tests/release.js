@@ -601,6 +601,20 @@ function runChecks() {
     );
   });
   fresh();
+  check('직접 배달 · 자동 완료 방지와 보너스', () => {
+    const o = orders.find((o) => o.main);
+    o.state = 'cargo';
+    save.doorMode = true;
+    at(o.to);
+    waitService();
+    toggleWalking();
+    if (!walk) throw Error('하차');
+    keys.KeyW = true;
+    for (let i = 0; i < 100; i++) updateDrive(0.025);
+    handOver();
+    return !walk && save.coins === 61 && save.mainDone === 1;
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

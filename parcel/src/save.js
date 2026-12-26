@@ -99,10 +99,12 @@ function normaliseSave(input) {
       n.orders.some((o) => o.id === n.fuelReturnId && o.state !== 'new'))
       ? n.fuelReturnId
       : null;
+  n.doorMode = n.doorMode === true;
   n.version = 4;
   return n;
 }
 function applySave() {
+  boardVan();
   gameOver = false;
   save = normaliseSave(save);
   orders = save.orders.map((o) => ({ ...o }));
@@ -140,6 +142,7 @@ function applySave() {
   $('#camSense').value = save.camSense;
   $('#start').textContent =
     save.mainDone || orders.some((o) => o.state !== 'new') ? '이어서 배달하기' : '배달 시작하기';
+  dressCourier();
   applyCosmetics();
   syncParcels();
   unlockWorld();
@@ -231,6 +234,7 @@ async function importSave(event) {
   }
 }
 function recoverVehicle() {
+  boardVan();
   const candidates = navGraph
     .map((n) => n.p)
     .filter((p) => canDrive(p.x, p.z, true) && !residentCollision(p, p));

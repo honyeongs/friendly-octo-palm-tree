@@ -283,6 +283,10 @@ function updateDrive(dt, input = null) {
     endDrive('fuel');
     return;
   }
+  if (walk) {
+    updateWalk(dt);
+    return;
+  }
   const previous = car.position.clone(),
     previousYaw = yaw;
   const acc =
@@ -432,6 +436,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
   gameOver = true;
+  boardVan();
   resetDashboard();
   speed = 0;
   steer = 0;
@@ -445,6 +450,8 @@ function endDrive(reason) {
       ? '연료가 모두 소진되어 운행을 마쳤습니다. 다음에는 정상 주유소에서 미리 충전해 주세요.'
       : reason.userData.name + ' 주민과 차량이 부딪혔습니다.';
   const retained = {
+    uniform: save.uniform,
+    doorMode: save.doorMode,
     volume: save.volume,
     quality: save.quality,
     camSense: save.camSense,

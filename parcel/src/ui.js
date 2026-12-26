@@ -134,6 +134,7 @@ function addEvents() {
     }
     if (mapOpen) return;
     keys[e.code] = true;
+    if (e.code === 'KeyF') toggleWalking();
     if (e.code === 'KeyE') interact();
     if (e.code === 'KeyQ' || e.code === 'KeyR') toggleSignal(e.code === 'KeyQ' ? 1 : -1);
     if (e.code === 'KeyH') tone('horn');
@@ -230,6 +231,7 @@ function addEvents() {
   };
   $('#titleBtn').onclick = () => {
     persist();
+    boardVan();
     running = false;
     speed = steer = 0;
     setModal(null);

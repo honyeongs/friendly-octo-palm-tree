@@ -41,6 +41,11 @@ function updateCamera(dt) {
         ? new THREE.Vector3(-23, 29, 25)
         : dir.multiplyScalar(-15 - Math.abs(speed) * 0.35).add(new THREE.Vector3(0, 11, 0)),
     );
+  if (walk) {
+    focus.copy(courier.position);
+    focus.y += 1.6;
+    desired.copy(focus).add(new THREE.Vector3(4, 8, 9));
+  }
   const safe = safeCameraPosition(focus, desired);
   cameraLift = THREE.MathUtils.lerp(
     cameraLift,
