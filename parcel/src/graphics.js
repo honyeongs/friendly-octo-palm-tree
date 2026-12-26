@@ -940,20 +940,24 @@ function updateWeather(dt) {
     weatherTimer = releaseTestDriving ? 105 : 70 + Math.random() * 70;
     rain = rain ? 0 : 1;
   }
-  rainPoints.material.opacity = rain * 0.7;
+  rainPoints.material.opacity = winter() ? 0.93 : rain * 0.7;
   petalPoints.material.opacity = rain ? 0.1 : 0.7;
-  rippleMesh.visible = !!rain;
+  rippleMesh.visible = !!rain && !winter();
   // Weather state, grip and timers run even when no particles need drawing.
-  rainPoints.visible = !!rain;
+  rainPoints.visible = !!rain || winter();
 
   const a = rainPoints.geometry.attributes.position;
-  for (let i = 0; rain && i < Math.min(a.count, rainPoints.geometry.drawRange.count); i++) {
-    let y = a.getY(i) - dt * 12;
+  for (
+    let i = 0;
+    rainPoints.visible && i < Math.min(a.count, rainPoints.geometry.drawRange.count);
+    i++
+  ) {
+    let y = a.getY(i) - dt * (winter() ? 2.3 : 12);
     const ground = (rainHeights[i] ??= terrainHeight(a.getX(i), a.getZ(i)));
     if (y < ground) y = ground + 30;
     a.setY(i, y);
   }
-  if (rain) a.needsUpdate = true;
+  if (rainPoints.visible) a.needsUpdate = true;
   const b = petalPoints.geometry.attributes.position;
   for (let i = 0; i < b.count; i++) {
     const x = ((b.getX(i) - WORLD.x + dt * 0.7 + 120) % 240) - 120 + WORLD.x,
@@ -986,7 +990,7 @@ function updateNature(dt) {
       const delta = angle - resident.rotation.y;
       resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-3 * dt));
     }
-    canopy.visible = !!rain;
+    canopy.visible = !!rain && !winter();
     leftArm.rotation.x = rain ? -0.4 : walker ? Math.sin(t * 5) * 0.32 : -0.12;
     face.rotation.x = chatting ? 0.1 * Math.sin(t * 4) : 0;
     face.rotation.z = waveUntil > simTime ? 0.16 : Math.sin(t * 1.3) * 0.036;

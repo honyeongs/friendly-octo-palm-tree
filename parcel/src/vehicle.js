@@ -299,7 +299,11 @@ function updateDrive(dt, input = null) {
       terrainHeight(car.position.x - sin * 0.7, car.position.z - cos * 0.7)) /
     1.4;
   const surface = surfaceAt(previous.x, previous.z);
-  const handling = driveProfile(surface, cargoSlots(), rain, roadGrade, save);
+  const handling = seasonalGrip(
+    driveProfile(surface, cargoSlots(), rain, roadGrade, save),
+    seasonIndex(),
+    save,
+  );
   const state = car.userData;
   state.surface = surface;
   const velocity = Math.abs(speed);

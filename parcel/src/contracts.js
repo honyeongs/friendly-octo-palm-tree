@@ -16,6 +16,8 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (fairInfo(o)) return o.item === seasons[1][4] ? 'fresh' : 'standard';
+  // The four calendar events rotate independently from the story.
   if (!o.main) {
     const specialty = { 14: 'fresh', 15: 'bulk', 16: 'fragile', 17: 'fragile', 18: 'bulk' }[
       goods.indexOf(o.item)

@@ -584,6 +584,23 @@ function runChecks() {
     );
   });
   fresh();
+  check('네 계절 풍경·축제 주문과 설면 제동', () => {
+    for (let i = 0; i < 4; i++) {
+      save.day = 1 + i * 3;
+      orders = [];
+      spawnOrders();
+      if (!orders.some((o) => fairInfo(o) === seasons[i])) throw Error('축제 ' + i);
+    }
+    const profile = () => ({ braking: 6, limit: 10, grip: 1 });
+    return (
+      winter() &&
+      seasonIndex(13) === 0 &&
+      seasonalGrip(profile(), 3, {}).braking <
+        seasonalGrip(profile(), 3, { tires: true }).braking &&
+      !flowerInstances.visible
+    );
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

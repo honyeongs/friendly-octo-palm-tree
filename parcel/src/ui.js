@@ -78,7 +78,7 @@ function setupExpandedHUD() {
   $('.titleNote').innerHTML =
     '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
-    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L당 매일 변동<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
+    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 주유 단가 매일 변동<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
   log.innerHTML = '<summary>배달 내역 보기</summary><div id="deliveryLog"></div>';
   $('#pause .modalCard').append(log);
@@ -327,7 +327,7 @@ function startGame() {
       'beforeend',
       '<br><br><b>⛽ 출발 연료 ' +
         tankSize() +
-        ' L · 1 L당 매일 변동</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
+        ' L · 주유 단가 매일 변동</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
     );
   }
   if (!orders.some((o) => o.state !== 'new'))

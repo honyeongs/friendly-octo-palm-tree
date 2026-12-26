@@ -24,6 +24,8 @@ function spawnOrders() {
       age: 0,
     });
   }
+  changeSeason();
+  seasonalOffer();
   refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
@@ -87,7 +89,7 @@ function renderOrders() {
     '<div class="order ' +
     (o.state === 'accepted' ? 'active' : o.state === 'cargo' ? 'cargo' : '') +
     '"><div class="route">' +
-    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : '✉ 일반') +
+    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : fairInfo(o)?.[1] || '✉ 일반') +
     ' · ' +
     people[o.person || 0][0] +
     '<span class="tip">+' +
@@ -123,6 +125,8 @@ function renderOrders() {
   const available = orders.filter((o) => !o.main && o.state === 'new');
   $('#orders').innerHTML =
     '<div class="focusLabel">' +
+    seasons[seasonIndex()][0] +
+    ' · ' +
     save.day +
     '일째 · 일반 배달 ' +
     save.regularDone +
@@ -226,6 +230,7 @@ function complete(o) {
   const progress = recordDelivery(o, parking, extra);
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
+  if (fairInfo(o)) save.fairDay = save.day;
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
   save.deliveryLog = save.deliveryLog.slice(0, 50);

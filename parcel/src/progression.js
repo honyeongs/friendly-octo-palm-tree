@@ -100,6 +100,15 @@ function renderJournal() {
   const stamps = milestones();
   const visits = save.explored || [];
   journal.innerHTML =
+    '<p>' +
+    seasons[seasonIndex()][0] +
+    ' · ' +
+    seasons[seasonIndex()][1] +
+    ' · 다음 계절까지 ' +
+    (3 - ((save.day - 1) % 3)) +
+    '일' +
+    (winter() ? ' · 눈길 제동 주의' : '') +
+    '</p>' +
     accounts() +
     '<strong>' +
     rank +

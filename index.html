@@ -3326,20 +3326,24 @@ function updateWeather(dt) {
     weatherTimer = releaseTestDriving ? 105 : 70 + Math.random() * 70;
     rain = rain ? 0 : 1;
   }
-  rainPoints.material.opacity = rain * 0.7;
+  rainPoints.material.opacity = winter() ? 0.93 : rain * 0.7;
   petalPoints.material.opacity = rain ? 0.1 : 0.7;
-  rippleMesh.visible = !!rain;
+  rippleMesh.visible = !!rain && !winter();
   // Weather state, grip and timers run even when no particles need drawing.
-  rainPoints.visible = !!rain;
+  rainPoints.visible = !!rain || winter();
 
   const a = rainPoints.geometry.attributes.position;
-  for (let i = 0; rain && i < Math.min(a.count, rainPoints.geometry.drawRange.count); i++) {
-    let y = a.getY(i) - dt * 12;
+  for (
+    let i = 0;
+    rainPoints.visible && i < Math.min(a.count, rainPoints.geometry.drawRange.count);
+    i++
+  ) {
+    let y = a.getY(i) - dt * (winter() ? 2.3 : 12);
     const ground = (rainHeights[i] ??= terrainHeight(a.getX(i), a.getZ(i)));
     if (y < ground) y = ground + 30;
     a.setY(i, y);
   }
-  if (rain) a.needsUpdate = true;
+  if (rainPoints.visible) a.needsUpdate = true;
   const b = petalPoints.geometry.attributes.position;
   for (let i = 0; i < b.count; i++) {
     const x = ((b.getX(i) - WORLD.x + dt * 0.7 + 120) % 240) - 120 + WORLD.x,
@@ -3372,7 +3376,7 @@ function updateNature(dt) {
       const delta = angle - resident.rotation.y;
       resident.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-3 * dt));
     }
-    canopy.visible = !!rain;
+    canopy.visible = !!rain && !winter();
     leftArm.rotation.x = rain ? -0.4 : walker ? Math.sin(t * 5) * 0.32 : -0.12;
     face.rotation.x = chatting ? 0.1 * Math.sin(t * 4) : 0;
     face.rotation.z = waveUntil > simTime ? 0.16 : Math.sin(t * 1.3) * 0.036;
@@ -4596,6 +4600,15 @@ function renderJournal() {
   const stamps = milestones();
   const visits = save.explored || [];
   journal.innerHTML =
+    '<p>' +
+    seasons[seasonIndex()][0] +
+    ' · ' +
+    seasons[seasonIndex()][1] +
+    ' · 다음 계절까지 ' +
+    (3 - ((save.day - 1) % 3)) +
+    '일' +
+    (winter() ? ' · 눈길 제동 주의' : '') +
+    '</p>' +
     accounts() +
     '<strong>' +
     rank +
@@ -4980,7 +4993,11 @@ function updateDrive(dt, input = null) {
       terrainHeight(car.position.x - sin * 0.7, car.position.z - cos * 0.7)) /
     1.4;
   const surface = surfaceAt(previous.x, previous.z);
-  const handling = driveProfile(surface, cargoSlots(), rain, roadGrade, save);
+  const handling = seasonalGrip(
+    driveProfile(surface, cargoSlots(), rain, roadGrade, save),
+    seasonIndex(),
+    save,
+  );
   const state = car.userData;
   state.surface = surface;
   const velocity = Math.abs(speed);
@@ -5452,6 +5469,8 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (fairInfo(o)) return o.item === seasons[1][4] ? 'fresh' : 'standard';
+  // The four calendar events rotate independently from the story.
   if (!o.main) {
     const specialty = { 14: 'fresh', 15: 'bulk', 16: 'fragile', 17: 'fragile', 18: 'bulk' }[
       goods.indexOf(o.item)
@@ -5770,6 +5789,8 @@ function spawnOrders() {
       age: 0,
     });
   }
+  changeSeason();
+  seasonalOffer();
   refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
@@ -5833,7 +5854,7 @@ function renderOrders() {
     '<div class="order ' +
     (o.state === 'accepted' ? 'active' : o.state === 'cargo' ? 'cargo' : '') +
     '"><div class="route">' +
-    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : '✉ 일반') +
+    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : fairInfo(o)?.[1] || '✉ 일반') +
     ' · ' +
     people[o.person || 0][0] +
     '<span class="tip">+' +
@@ -5869,6 +5890,8 @@ function renderOrders() {
   const available = orders.filter((o) => !o.main && o.state === 'new');
   $('#orders').innerHTML =
     '<div class="focusLabel">' +
+    seasons[seasonIndex()][0] +
+    ' · ' +
     save.day +
     '일째 · 일반 배달 ' +
     save.regularDone +
@@ -5972,6 +5995,7 @@ function complete(o) {
   const progress = recordDelivery(o, parking, extra);
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
+  if (fairInfo(o)) save.fairDay = save.day;
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
   save.deliveryLog = save.deliveryLog.slice(0, 50);
@@ -6628,7 +6652,7 @@ function setupExpandedHUD() {
   $('.titleNote').innerHTML =
     '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
-    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L당 매일 변동<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
+    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 주유 단가 매일 변동<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
   log.innerHTML = '<summary>배달 내역 보기</summary><div id="deliveryLog"></div>';
   $('#pause .modalCard').append(log);
@@ -6877,7 +6901,7 @@ function startGame() {
       'beforeend',
       '<br><br><b>⛽ 출발 연료 ' +
         tankSize() +
-        ' L · 1 L당 매일 변동</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
+        ' L · 주유 단가 매일 변동</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
     );
   }
   if (!orders.some((o) => o.state !== 'new'))
@@ -7906,6 +7930,103 @@ function music() {
   pulse();
 }
 
+const seasons = [
+  ['봄', '꽃마중', 'flower', 'park', '벚꽃 화관', 1, 0xffbdd6],
+  ['여름', '바다 축제', 'cafe', 'coast', '보냉 상자에 담은 아이스크림', 6, 0xffea9d],
+  ['가을', '수확제', 'farm', 'bakery', '햇사과 한 상자', 0, 0xe38933],
+  ['겨울', '성탄 장터', 'post', 'camp', '크리스마스 선물', 4, 0xf1faff],
+];
+function seasonIndex(day = save.day) {
+  return Math.floor((day - 1) / 3) % 4;
+}
+function winter() {
+  return seasonIndex() === 3;
+}
+let landscape = -1,
+  baseLawn;
+function changeSeason() {
+  const k = seasonIndex();
+  if (k === landscape) return;
+  landscape = k;
+  const colors = scene.userData.terrain.geometry.attributes.color;
+  baseLawn ??= colors.array.slice();
+  const tint = new THREE.Color([0xb9dc85, 0x69b370, 0xdbaa53, 0xe3eff6][k]);
+  for (let i = 0; i < colors.count; i++) {
+    const offset = i * 3;
+    const c = new THREE.Color().fromArray(baseLawn, offset).lerp(tint, [0.15, 0.34, 0.6, 0.91][k]);
+    colors.setXYZ(i, c.r, c.g, c.b);
+  }
+  colors.needsUpdate = true;
+  for (const tree of trees) {
+    const leaves = tree.getObjectByName('staticTrim').geometry.attributes.color;
+    tree.userData.orig ??= leaves.array.slice();
+    for (let i = 0; i < leaves.count; i++) {
+      const c = new THREE.Color().fromArray(tree.userData.orig, i * 3);
+      if (c.g > c.r || c.b > 0.25)
+        c.lerp(
+          new THREE.Color([0xffbbcc, 0x5b9855, tree.id % 2 ? 0xe49c47 : 0xc9623a, 0xe4edf7][k]),
+          [0.16, 0.35, 0.83, 0.87][k],
+        );
+      leaves.setXYZ(i, c.r, c.g, c.b);
+    }
+    leaves.needsUpdate = true;
+  }
+  for (const s of spots.filter(
+    (s) => s.id.startsWith('home') || ['post', 'bakery', 'flower', 'book'].includes(s.id),
+  )) {
+    const roof = s.group.children[1];
+    roof.userData.original ??= roof.material.color.clone();
+    roof.material.color
+      .copy(roof.userData.original)
+      .lerp(new THREE.Color(0xf1f7ff), winter() ? 0.88 : 0);
+  }
+  for (const road of scene.children.filter((o) => o.userData.paved)) {
+    road.material.color.set(
+      winter() ? 0x96acb9 : road.userData.curve.userData.kind === 'dirt' ? 0xc89966 : C.road,
+    );
+  }
+  petalPoints.material.color.set(seasons[k][6]);
+  petalPoints.material.size = winter() ? 0.2 : 0.135;
+  rainPoints.material.color.set(winter() ? 0xffffff : 0xcbe5eb);
+  rainPoints.material.size = winter() ? 0.23 : 0.065;
+  flowerInstances.visible = !winter();
+  scene.getObjectByName('flowerStems').visible = !winter();
+}
+function seasonalOffer() {
+  const [season, event, from, to, item, person] = seasons[seasonIndex()];
+  if (
+    orders.some((o) => o.from === from && o.to === to) ||
+    orders.filter((o) => !o.main && o.state === 'new').length >= 5 ||
+    save.fairDay === save.day
+  )
+    return;
+  orders.push(
+    configureContract({
+      id: nextOrderId++,
+      main: false,
+      from,
+      to,
+      item,
+      person,
+      tip: 51,
+      age: 0,
+      state: 'new',
+    }),
+  );
+}
+function fairInfo(o) {
+  return seasons.find((row) => o.item === row[4]);
+}
+function seasonalGrip(profile, season, equipment) {
+  if (season === 3) {
+    const grip = equipment.tires ? 0.91 : 0.7;
+    profile.grip *= grip;
+    profile.braking *= grip;
+    profile.limit *= 0.9;
+  }
+  return profile;
+}
+
 const categories = ['배달', '주유', '정비', '장비', '차량', '마을', '특별'];
 function settle(amount, category) {
   if (!Number.isInteger(amount) || !categories.includes(category) || save.coins + amount < 0)
@@ -8889,6 +9010,23 @@ function runChecks() {
       !settle(-14, '주유') &&
       fuelPurchaseQuote(5).cost === 9 &&
       priceToday(3) === 2.2
+    );
+  });
+  fresh();
+  check('네 계절 풍경·축제 주문과 설면 제동', () => {
+    for (let i = 0; i < 4; i++) {
+      save.day = 1 + i * 3;
+      orders = [];
+      spawnOrders();
+      if (!orders.some((o) => fairInfo(o) === seasons[i])) throw Error('축제 ' + i);
+    }
+    const profile = () => ({ braking: 6, limit: 10, grip: 1 });
+    return (
+      winter() &&
+      seasonIndex(13) === 0 &&
+      seasonalGrip(profile(), 3, {}).braking <
+        seasonalGrip(profile(), 3, { tires: true }).braking &&
+      !flowerInstances.visible
     );
   });
   fresh();
