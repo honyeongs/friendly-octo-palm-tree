@@ -37,6 +37,7 @@ const parts = [
   'ui',
   'navigation',
   'audio',
+  'dashboard',
 ];
 // These source sections share a single private module scope in the distributed HTML.
 const data = await read('src/data.js');

@@ -388,6 +388,8 @@ summary {cursor:pointer}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
+#dash{position:absolute;bottom:14px;left:18px;width:146px;pointer-events:auto}#radarBtn{width:100%;display:block;aspect-ratio:1;padding:0;border:5px solid #fffcf0;border-radius:50%;overflow:hidden;box-shadow:0 2px 12px #18363245}#radar{width:100%;display:block}#signals{display:flex;gap:8px;justify-content:center;margin-top:5px}#signals button{padding:5px 13px}#signals [aria-pressed=true]{background:#ffba53}#hazard{position:absolute;left:50%;transform:translateX(-50%);top:23%;padding:7px 13px;border-radius:15px;background:#953e2e;color:white;font-weight:700}#help{bottom:212px;left:16px}
+@media(max-width:760px),(pointer:coarse){#dash{bottom:172px;left:10px;width:100px}#signals button{padding:6px 10px}#hazard{top:28%;font-size:12px}}@media(max-height:550px){#dash{width:74px;bottom:146px}#signals{display:none}}
 
 </style>
 </head>
@@ -918,6 +920,7 @@ function init() {
   setupExpandedHUD();
   applySave();
   buildRoadGraph();
+  setupDash();
   spawnOrders();
   addEvents();
   setQuality();
@@ -1017,6 +1020,7 @@ function updateWorld(dt, t) {
       (speed < -0.12 ? 'R · ' : '') + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     refreshContracts();
     updateNavigation();
+    if (!releaseTestDriving) drawDash();
   }
 }
 
@@ -4764,7 +4768,7 @@ function addVanTrim(body) {
 function animateVan() {
   const data = carVisual.userData;
   for (const { side, stop, signal, front, back } of data.lenses) {
-    const flash = side * steer > 0.45 && Math.sin(simTime * 8) > 0;
+    const flash = side * (signalSide || steer) > 0.45 && Math.sin(simTime * 8) > 0;
     stop.material.emissive.setHex(
       car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0,
     );
@@ -5098,6 +5102,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
   gameOver = true;
+  resetDashboard();
   speed = 0;
   steer = 0;
   keys = {};
@@ -6587,7 +6592,7 @@ function setupExpandedHUD() {
   $('.titleNote').innerHTML =
     '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
-    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
+    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
   log.innerHTML = '<summary>배달 내역 보기</summary><div id="deliveryLog"></div>';
   $('#pause .modalCard').append(log);
@@ -6644,6 +6649,7 @@ function addEvents() {
     if (mapOpen) return;
     keys[e.code] = true;
     if (e.code === 'KeyE') interact();
+    if (e.code === 'KeyQ' || e.code === 'KeyR') toggleSignal(e.code === 'KeyQ' ? 1 : -1);
     if (e.code === 'KeyH') tone('horn');
     if (e.code === 'KeyC') {
       iso = !iso;
@@ -6822,6 +6828,7 @@ function startGame() {
           : new THREE.Vector3(-Math.sin(yaw) * 15, 11, -Math.cos(yaw) * 15),
       );
   camera.position.copy(safeCameraPosition(focus, desired));
+  drawDash();
   initAudio();
   if (save.fuel <= 0) {
     endDrive('fuel');
@@ -7232,9 +7239,11 @@ function updateCamera(dt) {
     !gentle && !iso ? THREE.MathUtils.clamp(speed * 0.32, -2.5, 3) : 0,
     1 - Math.exp(-dt * 4),
   );
+  const changedGear = cameraGear();
   const dir = new THREE.Vector3(Math.sin(cameraHeading), 0, Math.cos(cameraHeading)),
     focus = car.position.clone().add(new THREE.Vector3(0, 1.9, 0));
   focus.addScaledVector(dir, driveLook);
+  if (reverseView) dir.negate();
   const desired = car.position
     .clone()
     .add(
@@ -7249,7 +7258,9 @@ function updateCamera(dt) {
     1 - Math.exp(-3 * dt),
   );
   desired.y += cameraLift;
-  const candidate = camera.position.clone().lerp(desired, 1 - Math.exp(-4 * dt * save.camSense));
+  const candidate = changedGear
+    ? desired.clone()
+    : camera.position.clone().lerp(desired, 1 - Math.exp(-4 * dt * save.camSense));
   candidate.y = Math.max(
     car.position.y + 9,
     terrainHeight(candidate.x, candidate.z) + 3,
@@ -7851,6 +7862,130 @@ function music() {
   pulse();
 }
 
+let signalSide = 0,
+  signalUntil = 0,
+  reverseView = false;
+const roadInk = [];
+function setupDash() {
+  $('#hud').insertAdjacentHTML(
+    'beforeend',
+    '<div id="dash"><button id="radarBtn" aria-label="전체 지도"><canvas id="radar" width="300" height="300"></canvas></button><div id="signals"><button aria-label="좌측 방향지시등">◀</button><button aria-label="우측 방향지시등">▶</button></div></div><div id="hazard" role="status" hidden></div>',
+  );
+  $('#radarBtn').onclick = toggleMap;
+  $$('#signals button').forEach((b, i) => (b.onclick = () => toggleSignal(i ? -1 : 1)));
+  for (const c of roadCurves)
+    roadInk.push([c.getSpacedPoints(Math.ceil(c.getLength() / 2)), c.userData.width]);
+}
+function toggleSignal(side) {
+  if (!running || paused || mapOpen) return;
+  signalSide = signalSide === side ? 0 : side;
+  signalUntil = simTime + 7;
+}
+function safetyHint() {
+  if (Math.abs(speed) < 0.15) return '';
+  const sign = Math.sign(speed),
+    range = 4 + Math.abs(speed) * 1.15;
+  const ahead = (p, w) => {
+    const x = p.x - car.position.x,
+      z = p.z - car.position.z,
+      d = (x * Math.sin(yaw) + z * Math.cos(yaw)) * sign;
+    return d > 0 && d < range && Math.abs(x * Math.cos(yaw) - z * Math.sin(yaw)) < w;
+  };
+  if (residents.some((r) => r.visible && ahead(r.position, 3))) return '⚠ 보행자 주의 · 제동';
+  if (traffic.some((v) => ahead(v.position, 3.5))) return '⚠ 차량 접근 · 감속';
+  if (
+    !canDrive(
+      car.position.x + Math.sin(yaw) * range * sign * 0.6,
+      car.position.z + Math.cos(yaw) * range * sign * 0.6,
+    )
+  )
+    return '⚠ 장애물 주의';
+  return '';
+}
+function drawDash() {
+  if (!running || gameOver) return;
+  const ctx = $('#radar').getContext('2d'),
+    p = car.position;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#5aabb7';
+  ctx.fillRect(0, 0, 300, 300);
+  ctx.save();
+  ctx.translate(150, 150);
+  ctx.rotate(yaw);
+  ctx.scale(-4, -4);
+  ctx.translate(-p.x, -p.z);
+  ctx.fillStyle = '#88b299';
+  ctx.beginPath();
+  ctx.ellipse(WORLD.x, WORLD.z, WORLD.rx, WORLD.rz, 0, 0, Math.PI * 2);
+  ctx.fill();
+  function line(points, width, color) {
+    ctx.beginPath();
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const v of points) ctx.lineTo(v.x, v.z);
+    ctx.stroke();
+  }
+  function dot(v, r, c) {
+    ctx.beginPath();
+    ctx.arc(v.x, v.z, r, 0, 7);
+    ctx.fillStyle = c;
+    ctx.fill();
+    ctx.strokeStyle = 'white';
+    ctx.lineWidth = 0.55;
+    ctx.stroke();
+  }
+  for (const [pts, width] of roadInk) line(pts, width, '#f7e4bd');
+  line(creekSamples, creekWidth, '#58a6be');
+  line(
+    [
+      { x: 17, z: -18 },
+      { x: 17, z: -8 },
+    ],
+    7,
+    save.chapter >= 2 ? '#ebc496' : '#b95841',
+  );
+  line(routePoints, 1.6, '#12645a');
+  for (const s of spots)
+    if (s.id === routeTarget || (s.id === 'fuel' && save.chapter >= 2))
+      dot(s.zone, 2.4, s.id === routeTarget ? '#ee7036' : '#dcac20');
+  for (const v of traffic) dot(v.position, 1.65, '#3d6598');
+  for (const r of residents) if (r.visible) dot(r.position, 1, '#ad3942');
+  ctx.restore();
+  ctx.beginPath();
+  ctx.moveTo(150, 131);
+  ctx.lineTo(163, 165);
+  ctx.lineTo(150, 159);
+  ctx.lineTo(137, 165);
+  ctx.closePath();
+  ctx.fillStyle = '#213f44';
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = 'white';
+  ctx.stroke();
+  const hint = safetyHint() || (reverseView ? '후진 · 뒤쪽 시야' : '');
+  $('#hazard').hidden = !hint;
+  $('#hazard').textContent = hint;
+  if (simTime >= signalUntil) signalSide = 0;
+  $$('#signals button').forEach((b, i) =>
+    b.setAttribute('aria-pressed', String(signalSide === (i ? -1 : 1))),
+  );
+}
+function resetDashboard() {
+  signalSide = 0;
+  reverseView = false;
+  $('#hazard').hidden = true;
+}
+function cameraGear() {
+  const next = !iso && (speed < -0.55 || (reverseView && speed < -0.08));
+  if (next !== reverseView) {
+    cameraHeading = yaw;
+    reverseView = next;
+    return true;
+  }
+  return false;
+}
+
 init();
 function checkTrafficFollowing() {
   const original = car.position.clone(),
@@ -8335,6 +8470,30 @@ function runChecks() {
       !save.stamps.length &&
       tourOffer(regularTemplates) === undefined
     );
+  });
+  fresh();
+  check('회전 미니맵과 수동 신호·후진 시야 복원', () => {
+    drawDash();
+    toggleSignal(1);
+    const ok = signalSide === 1 && roadInk.length === roadCurves.length;
+    speed = -2;
+    iso = false;
+    cameraGear();
+    const back = reverseView;
+    speed = 0;
+    cameraGear();
+    resetDashboard();
+    return ok && back && !reverseView;
+  });
+  check('앞뒤 보행자 경고', () => {
+    const r = residents[0].position;
+    yaw = 0;
+    speed = 3;
+    placeOnGround(car, r.x, r.z - 5);
+    const a = safetyHint();
+    speed = -3;
+    placeOnGround(car, r.x, r.z + 5);
+    return a.includes('보행자') && safetyHint().includes('보행자');
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

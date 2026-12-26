@@ -93,7 +93,7 @@ function addVanTrim(body) {
 function animateVan() {
   const data = carVisual.userData;
   for (const { side, stop, signal, front, back } of data.lenses) {
-    const flash = side * steer > 0.45 && Math.sin(simTime * 8) > 0;
+    const flash = side * (signalSide || steer) > 0.45 && Math.sin(simTime * 8) > 0;
     stop.material.emissive.setHex(
       car.userData.braking ? 0xff2c16 : nightValue > 0.45 ? 0x6b1004 : 0,
     );
@@ -427,6 +427,7 @@ function residentCollision(from, to, fromYaw = yaw, toYaw = yaw) {
 function endDrive(reason) {
   if (gameOver || !running || paused) return;
   gameOver = true;
+  resetDashboard();
   speed = 0;
   steer = 0;
   keys = {};

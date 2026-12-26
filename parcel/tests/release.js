@@ -483,6 +483,30 @@ function runChecks() {
     );
   });
   fresh();
+  check('회전 미니맵과 수동 신호·후진 시야 복원', () => {
+    drawDash();
+    toggleSignal(1);
+    const ok = signalSide === 1 && roadInk.length === roadCurves.length;
+    speed = -2;
+    iso = false;
+    cameraGear();
+    const back = reverseView;
+    speed = 0;
+    cameraGear();
+    resetDashboard();
+    return ok && back && !reverseView;
+  });
+  check('앞뒤 보행자 경고', () => {
+    const r = residents[0].position;
+    yaw = 0;
+    speed = 3;
+    placeOnGround(car, r.x, r.z - 5);
+    const a = safetyHint();
+    speed = -3;
+    placeOnGround(car, r.x, r.z + 5);
+    return a.includes('보행자') && safetyHint().includes('보행자');
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

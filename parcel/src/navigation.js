@@ -29,9 +29,11 @@ function updateCamera(dt) {
     !gentle && !iso ? THREE.MathUtils.clamp(speed * 0.32, -2.5, 3) : 0,
     1 - Math.exp(-dt * 4),
   );
+  const changedGear = cameraGear();
   const dir = new THREE.Vector3(Math.sin(cameraHeading), 0, Math.cos(cameraHeading)),
     focus = car.position.clone().add(new THREE.Vector3(0, 1.9, 0));
   focus.addScaledVector(dir, driveLook);
+  if (reverseView) dir.negate();
   const desired = car.position
     .clone()
     .add(
@@ -46,7 +48,9 @@ function updateCamera(dt) {
     1 - Math.exp(-3 * dt),
   );
   desired.y += cameraLift;
-  const candidate = camera.position.clone().lerp(desired, 1 - Math.exp(-4 * dt * save.camSense));
+  const candidate = changedGear
+    ? desired.clone()
+    : camera.position.clone().lerp(desired, 1 - Math.exp(-4 * dt * save.camSense));
   candidate.y = Math.max(
     car.position.y + 9,
     terrainHeight(candidate.x, candidate.z) + 3,

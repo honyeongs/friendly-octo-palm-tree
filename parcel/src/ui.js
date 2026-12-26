@@ -78,7 +78,7 @@ function setupExpandedHUD() {
   $('.titleNote').innerHTML =
     '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
-    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
+    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
   log.innerHTML = '<summary>배달 내역 보기</summary><div id="deliveryLog"></div>';
   $('#pause .modalCard').append(log);
@@ -135,6 +135,7 @@ function addEvents() {
     if (mapOpen) return;
     keys[e.code] = true;
     if (e.code === 'KeyE') interact();
+    if (e.code === 'KeyQ' || e.code === 'KeyR') toggleSignal(e.code === 'KeyQ' ? 1 : -1);
     if (e.code === 'KeyH') tone('horn');
     if (e.code === 'KeyC') {
       iso = !iso;
@@ -313,6 +314,7 @@ function startGame() {
           : new THREE.Vector3(-Math.sin(yaw) * 15, 11, -Math.cos(yaw) * 15),
       );
   camera.position.copy(safeCameraPosition(focus, desired));
+  drawDash();
   initAudio();
   if (save.fuel <= 0) {
     endDrive('fuel');

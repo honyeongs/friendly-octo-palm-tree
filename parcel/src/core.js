@@ -197,6 +197,7 @@ function init() {
   setupExpandedHUD();
   applySave();
   buildRoadGraph();
+  setupDash();
   spawnOrders();
   addEvents();
   setQuality();
@@ -296,6 +297,7 @@ function updateWorld(dt, t) {
       (speed < -0.12 ? 'R · ' : '') + Math.round(Math.abs(speed) * 3.6) + ' km/h';
     refreshContracts();
     updateNavigation();
+    if (!releaseTestDriving) drawDash();
   }
 }
 
