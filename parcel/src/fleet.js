@@ -181,7 +181,7 @@ function selectVehicle(id) {
   const purchased = !save.ownedVehicles.includes(id);
   if (purchased && save.coins < model.price) return false;
   if (purchased) {
-    save.coins -= model.price;
+    settle(-model.price, '차량');
     save.ownedVehicles.push(id);
   }
   save.vehicle = id;

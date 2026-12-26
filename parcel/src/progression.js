@@ -100,6 +100,7 @@ function renderJournal() {
   const stamps = milestones();
   const visits = save.explored || [];
   journal.innerHTML =
+    accounts() +
     '<strong>' +
     rank +
     ' · 평판 ' +

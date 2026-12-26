@@ -311,7 +311,7 @@ function updateDrive(dt, input = null) {
   if (brake) speed *= Math.exp(-handling.braking * dt);
   if (Math.abs(speed) < 0.035) speed = 0;
   // Ease into a slower surface rather than snapping from top speed to walking pace.
-  const limit = Math.max(handling.limit, velocity - dt * 5);
+  const limit = Math.max(handling.limit * (1 - (save.damage || 0) * 0.02), velocity - dt * 5);
   speed = THREE.MathUtils.clamp(speed, -Math.min(4, limit), limit);
   steer = THREE.MathUtils.lerp(steer, turn, 1 - Math.exp(-7 * dt));
   const fast = THREE.MathUtils.smoothstep(Math.abs(speed), 5, 10);
@@ -350,6 +350,7 @@ function updateDrive(dt, input = null) {
     return;
   }
   if (impact >= 1.5) {
+    dent(impact);
     state.jolt = Math.min(impact / 90, 0.12) * motionSign;
     tone('bump');
     onParcelImpact(impact);

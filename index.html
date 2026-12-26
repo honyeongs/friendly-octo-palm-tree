@@ -400,7 +400,7 @@ summary {cursor:pointer}
 <div id="hud" class="hidden"><div class="topbar glass"><span class="pill">🪙 <b id="coins">0</b></span><span class="pill">📦 <b id="cargo">0 / 3</b></span><span class="pill">🕰 <b id="clock">07:00</b></span><span class="pill">📖 <b id="chapter">1장</b></span></div><aside class="phone glass"><div class="phoneHead"><h2>🌼 동네 배달</h2><button id="phoneToggle" aria-expanded="true">접기</button><button id="garageBtn">차고</button></div><div id="orders"></div></aside><output id="speedValue" aria-live="off">0 km/h</output><div id="quickActions"><button id="mapBtn">지도 M</button><button id="cameraBtn">시점 C</button><button id="pauseBtn">메뉴 Esc</button></div><div id="touchDrive"><button data-drive="KeyA" aria-label="왼쪽 조향">◀</button><button data-drive="KeyW" aria-label="가속">▲</button><button data-drive="KeyD" aria-label="오른쪽 조향">▶</button><button data-drive="KeyS" aria-label="후진">▼</button><button data-drive="Space" aria-label="브레이크">■</button><button id="touchHorn" aria-label="경적">♪</button></div><div id="help" class="help glass">WASD / 방향키 · 운전<br>Space · 핸드브레이크　E · 상호작용<br>H · 경적　C · 카메라　M · 지도　Esc · 일시정지<br>⚠ 주민과 충돌하면 게임 오버</div><div id="notice" class="notice glass hidden"></div><div id="prompt" class="prompt hidden"></div><div id="map" class="map glass hidden"><h2>🗺️ 보들섬 지도</h2><button class="mapClose">닫기 M</button><div class="mapGrid"><div class="mapSea"></div><div class="mapIsland"></div><div class="roadMap"></div><span class="mapPin" style="left:25%;top:60%">🏤<small>우체국</small></span><span class="mapPin" style="left:45%;top:48%">☕<small>중심가</small></span><span class="mapPin" style="left:70%;top:30%">🏡<small>언덕마을</small></span><span class="mapPin" style="left:22%;top:24%">⚓<small>항구</small></span><span class="mapPin" style="left:83%;top:58%">🦆<small>공원</small></span></div></div></div><div class="vignette"></div>
 <div id="pause" class="modal hidden"><div class="modalCard glass"><h2>잠시 쉬어가요 ☕</h2><div class="pauseBtns"><button id="resume" class="primary">계속 배달하기</button><button id="saveBtn">지금 저장하기</button><button id="rescueBtn">차량을 안전한 길로 옮기기</button><button id="exportBtn">저장 파일 내려받기</button><button id="importBtn">저장 파일 불러오기</button><input id="saveFile" type="file" accept=".json,application/json" hidden><button id="titleBtn">타이틀로</button></div></div></div>
 <div id="gameOver" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverHeading"><div class="modalCard glass"><h2 id="gameOverHeading">GAME OVER · 운전 종료</h2><p id="gameOverMessage"></p><p class="warningNote">미션 내역·동전·적재 물품이 초기화되었습니다.</p><p><small>주민 충돌 또는 연료 고갈 시 첫 미션부터 다시 시작합니다. 우체국에서 가득 찬 연료로 출발하며 구매한 차량·장비·우체국 시설과 음량·그래픽·카메라 설정은 유지됩니다.</small></p><div class="pauseBtns"><button id="gameOverRestart" class="primary">처음부터 다시 출발하기</button><button id="gameOverTitle">타이틀로 돌아가기</button></div></div></div>
-<div id="fuelStation" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fuelHeading"><div class="modalCard glass"><h2 id="fuelHeading">⛽ 솔바람 언덕 주유소</h2><p>강 건너 언덕 정상 · 1 L = 2 동전</p><div id="fuelQuote" class="stationInfo"></div><div class="fuelChoices"><button id="fuelFive">5 L 충전</button><button id="fuelTen">10 L 충전</button><button id="fuelFull" class="primary">가득 충전</button></div><p><small>정차한 차량에만 주유할 수 있어요. 오르막에서는 속도가 줄고 연료 소비가 늘어납니다. 정차·메뉴·지도에서는 연료를 소비하지 않아요.</small></p><button id="fuelClose">주유소 나가기</button></div></div>
+<div id="fuelStation" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fuelHeading"><div class="modalCard glass"><h2 id="fuelHeading">⛽ 솔바람 언덕 주유소</h2><p>강 건너 언덕 정상 · 오늘의 유가</p><div id="fuelQuote" class="stationInfo"></div><div class="fuelChoices"><button id="fuelFive">5 L 충전</button><button id="fuelTen">10 L 충전</button><button id="fuelFull" class="primary">가득 충전</button></div><p><small>정차한 차량에만 주유할 수 있어요. 오르막에서는 속도가 줄고 연료 소비가 늘어납니다. 정차·메뉴·지도에서는 연료를 소비하지 않아요.</small></p><button id="fuelClose">주유소 나가기</button></div></div>
 <div id="garage" class="modal hidden"><div class="modalCard glass"><h2>🔧 Little Parcel 차고</h2><p>동전을 모아 오래된 밴을 가꾸어 보세요.</p><div id="garageScroll"><div id="garageItems" class="garageGrid"></div></div><br><button id="garageClose" class="primary">차고 나가기</button></div></div>
 <div id="letter" class="modal hidden"><div class="modalCard glass"><div class="letter"><div id="portrait" class="portrait"></div><div><h2 id="letterFrom"></h2><div id="letterText" class="letterText"></div><br><button id="letterNext" class="primary">편지 접기</button></div></div></div></div>
 <!-- Bundled Three.js 0.169.0. The MIT License
@@ -739,7 +739,6 @@ const lines = [
 ];
 
 const FUEL_CAPACITY = 60,
-  FUEL_PRICE = 2,
   FUEL_PER_METRE = 0.04;
 const WORLD = { x: 25, z: -22, rx: 105, rz: 103 };
 const defaults = {
@@ -4201,7 +4200,7 @@ function selectVehicle(id) {
   const purchased = !save.ownedVehicles.includes(id);
   if (purchased && save.coins < model.price) return false;
   if (purchased) {
-    save.coins -= model.price;
+    settle(-model.price, '차량');
     save.ownedVehicles.push(id);
   }
   save.vehicle = id;
@@ -4597,6 +4596,7 @@ function renderJournal() {
   const stamps = milestones();
   const visits = save.explored || [];
   journal.innerHTML =
+    accounts() +
     '<strong>' +
     rank +
     ' · 평판 ' +
@@ -4992,7 +4992,7 @@ function updateDrive(dt, input = null) {
   if (brake) speed *= Math.exp(-handling.braking * dt);
   if (Math.abs(speed) < 0.035) speed = 0;
   // Ease into a slower surface rather than snapping from top speed to walking pace.
-  const limit = Math.max(handling.limit, velocity - dt * 5);
+  const limit = Math.max(handling.limit * (1 - (save.damage || 0) * 0.02), velocity - dt * 5);
   speed = THREE.MathUtils.clamp(speed, -Math.min(4, limit), limit);
   steer = THREE.MathUtils.lerp(steer, turn, 1 - Math.exp(-7 * dt));
   const fast = THREE.MathUtils.smoothstep(Math.abs(speed), 5, 10);
@@ -5031,6 +5031,7 @@ function updateDrive(dt, input = null) {
     return;
   }
   if (impact >= 1.5) {
+    dent(impact);
     state.jolt = Math.min(impact / 90, 0.12) * motionSign;
     tone('bump');
     onParcelImpact(impact);
@@ -5969,7 +5970,7 @@ function complete(o) {
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
   const extra = extraPay(o);
   const progress = recordDelivery(o, parking, extra);
-  save.coins += o.tip + bonus + parking + extra + progress.tip;
+  settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -6047,7 +6048,9 @@ function updateService(dt) {
     if (nearSpot?.id === 'post') $('#prompt').textContent = 'E · 우체국 차고';
     if (nearSpot?.id === 'fuel')
       $('#prompt').textContent =
-        Math.abs(speed) > 0.12 ? '⛽ 원 안에 정차한 뒤 E · 주유' : 'E · 주유하기 · 1 L = 2 동전';
+        Math.abs(speed) > 0.12
+          ? '⛽ 원 안에 정차한 뒤 E · 주유'
+          : 'E · 주유하기 · 1 L = ' + priceToday() + ' 동전';
     return;
   }
   $('#prompt').classList.remove('hidden');
@@ -6230,9 +6233,11 @@ function finishFuelRoute() {
 }
 function fuelPurchaseQuote(litres) {
   const amount = Math.max(0, Math.min(litres, tankSize() - save.fuel));
-  return { amount, cost: Math.ceil(amount * FUEL_PRICE - 1e-7) };
+  return { amount, cost: Math.ceil(amount * priceToday() - 1e-7) };
 }
 function renderFuelStation() {
+  $('#fuelStation .modalCard>p').textContent =
+    '오늘 1 L = ' + priceToday() + ' 동전 · 결제액은 동전 단위로 올림';
   $('#fuelQuote').textContent =
     '남은 연료 ' +
     save.fuel.toFixed(1) +
@@ -6284,7 +6289,7 @@ function refuel(litres) {
     renderFuelStation();
     return false;
   }
-  save.coins -= q.cost;
+  settle(-q.cost, '주유');
   save.fuel = Math.min(tankSize(), save.fuel + q.amount);
   finishFuelRoute();
   updateHUD();
@@ -6317,6 +6322,7 @@ function normaliseSave(input) {
       ? THREE.MathUtils.clamp(n.fuel, 0, tankSize(n))
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
+  readAccounts(n);
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
     .filter((x) => x && typeof x === 'object')
@@ -6622,7 +6628,7 @@ function setupExpandedHUD() {
   $('.titleNote').innerHTML =
     '숲길에서 천문대까지 · 배달 차량 3종 · 낮과 밤의 주문<br>주민 충돌 / 연료 고갈 시 게임 오버<br><span class="warningNote">미션 내역·동전·물품 초기화</span> · 진행 자동 저장';
   $('#help').innerHTML =
-    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L = 2 동전<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
+    'WASD / 방향키 · 운전　Space · 브레이크<br>E · 차고 / 주유소　Q/R · 좌우 신호　H · 경적　C · 시점　M · 지도<br>오르막: 감속·연료 소비 증가 · ⛽ 1 L당 매일 변동<br>⚠ 주민 충돌 / 연료 고갈: 미션·동전 초기화';
   const log = document.createElement('details');
   log.innerHTML = '<summary>배달 내역 보기</summary><div id="deliveryLog"></div>';
   $('#pause .modalCard').append(log);
@@ -6871,7 +6877,7 @@ function startGame() {
       'beforeend',
       '<br><br><b>⛽ 출발 연료 ' +
         tankSize() +
-        ' L · 1 L = 2 동전</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
+        ' L · 1 L당 매일 변동</b><br>다리 수리 후 강 건너 정상 주유소에서 충전하세요. 주유소 안내 버튼으로 경로를 볼 수 있어요.<br><small class="warningNote">주민 충돌 / 연료 고갈 시 미션 내역·동전·물품이 초기화됩니다.</small>',
     );
   }
   if (!orders.some((o) => o.state !== 'new'))
@@ -6959,6 +6965,14 @@ function openGarage() {
     })
     .join('');
   $$('#garageItems button').forEach((b) => (b.onclick = () => buy(b.dataset.k)));
+  if (save.damage) {
+    const repairButton = document.createElement('button');
+    repairButton.textContent =
+      '차체 수리 · ' + save.damage * 5 + ' 동전 (속도 +' + save.damage * 2 + '%)';
+    repairButton.disabled = save.coins < save.damage * 5;
+    repairButton.onclick = repair;
+    $('#garageItems').prepend(repairButton);
+  }
   renderFleet();
   setModal('garage');
 }
@@ -6972,7 +6986,7 @@ function buy(k) {
     tone('no');
     return false;
   }
-  save.coins -= cost;
+  settle(-cost, k === 'officeLevel' ? '마을' : '장비');
   if (k === 'capacity') save.capacity = save.capacity === 3 ? 5 : 8;
   else if (k === 'engine') save.engine = 1.3;
   else if (k === 'officeLevel') save.officeLevel = (save.officeLevel || 0) + 1;
@@ -7892,6 +7906,94 @@ function music() {
   pulse();
 }
 
+const categories = ['배달', '주유', '정비', '장비', '차량', '마을', '특별'];
+function settle(amount, category) {
+  if (!Number.isInteger(amount) || !categories.includes(category) || save.coins + amount < 0)
+    return false;
+  if (!amount) return true;
+  save.coins += amount;
+  save.ledger ??= [];
+  save.ledger.unshift({ amount, category, day: save.day });
+  save.ledger.length = Math.min(save.ledger.length, 120);
+  return true;
+}
+function readAccounts(n) {
+  n.damage = Number.isInteger(n.damage) ? THREE.MathUtils.clamp(n.damage, 0, 8) : 0;
+  n.ledger = (Array.isArray(n.ledger) ? n.ledger : [])
+    .filter(
+      (v) =>
+        v &&
+        categories.includes(v.category) &&
+        Number.isSafeInteger(v.amount) &&
+        Math.abs(v.amount) <= 1000000 &&
+        Number.isInteger(v.day) &&
+        v.day > 0 &&
+        v.day <= n.day,
+    )
+    .slice(0, 120)
+    .map(({ amount, category, day }) => ({ amount, category, day }));
+}
+function priceToday(day = save.day) {
+  return [2, 1.8, 2.2, 2, 1.9, 2.1][(day - 1) % 6];
+}
+function accounts() {
+  const rows = save.ledger || [],
+    today = rows.filter((r) => r.day === save.day);
+  const income = today.reduce((n, r) => n + Math.max(0, r.amount), 0),
+    expense = today.reduce((n, r) => n - Math.min(0, r.amount), 0);
+  return (
+    '<details id="accounts"><summary>오늘 수입 +' +
+    income +
+    ' · 지출 −' +
+    expense +
+    ' · 잔액 ' +
+    save.coins +
+    '</summary><p>주유 1 L당 ' +
+    priceToday() +
+    ' 동전 · 수리비 ' +
+    (save.damage || 0) * 5 +
+    ' 동전</p><div style="max-height:145px;overflow:auto">' +
+    (rows
+      .map(
+        (r) =>
+          '<div class="milestone">' +
+          r.day +
+          '일 · ' +
+          r.category +
+          '<b>' +
+          (r.amount > 0 ? '+' : '') +
+          r.amount +
+          '</b></div>',
+      )
+      .join('') || '아직 거래 내역이 없어요.') +
+    '</div></details>'
+  );
+}
+let lastDent = -10;
+function dent(impact) {
+  if (impact < 3 || simTime - lastDent < 1) return;
+  lastDent = simTime;
+  save.damage = Math.min(8, (save.damage || 0) + 1);
+  notify('차량 손상 · 최고 속도 −' + save.damage * 2 + '% · 우체국 차고에서 수리');
+}
+function repair() {
+  if (
+    !save.damage ||
+    !running ||
+    gameOver ||
+    $('#garage').classList.contains('hidden') ||
+    planarDistance(car.position, spot('post').zone) > 2.75 ||
+    !settle(-5 * save.damage, '정비')
+  )
+    return false;
+  save.damage = 0;
+  persist();
+  openGarage();
+  updateHUD();
+  tone('coin');
+  return true;
+}
+
 let pondMirror, skyLamp;
 function setupLight() {
   const { terrain, pond } = scene.userData;
@@ -8767,6 +8869,27 @@ function runChecks() {
     gameTime = t;
     updateLight();
     return ok;
+  });
+  fresh();
+  check('변동 유가·거래 기록·정비·잔액 보호', () => {
+    save.coins = 18;
+    save.day = 2;
+    save.fuel = 22;
+    at('post');
+    dent(4);
+    openGarage();
+    const paid = repair();
+    const copy = normaliseSave(savePayload());
+    setModal(null);
+    return (
+      paid &&
+      copy.damage === 0 &&
+      copy.ledger[0].amount === -5 &&
+      copy.coins === 13 &&
+      !settle(-14, '주유') &&
+      fuelPurchaseQuote(5).cost === 9 &&
+      priceToday(3) === 2.2
+    );
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

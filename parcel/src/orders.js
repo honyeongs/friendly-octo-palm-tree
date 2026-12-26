@@ -224,7 +224,7 @@ function complete(o) {
   const parking = planarDistance(car.position, spot(o.to).zone) <= 1.0 ? 3 : 0;
   const extra = extraPay(o);
   const progress = recordDelivery(o, parking, extra);
-  save.coins += o.tip + bonus + parking + extra + progress.tip;
+  settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -302,7 +302,9 @@ function updateService(dt) {
     if (nearSpot?.id === 'post') $('#prompt').textContent = 'E · 우체국 차고';
     if (nearSpot?.id === 'fuel')
       $('#prompt').textContent =
-        Math.abs(speed) > 0.12 ? '⛽ 원 안에 정차한 뒤 E · 주유' : 'E · 주유하기 · 1 L = 2 동전';
+        Math.abs(speed) > 0.12
+          ? '⛽ 원 안에 정차한 뒤 E · 주유'
+          : 'E · 주유하기 · 1 L = ' + priceToday() + ' 동전';
     return;
   }
   $('#prompt').classList.remove('hidden');

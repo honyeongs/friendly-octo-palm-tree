@@ -20,6 +20,7 @@ function normaliseSave(input) {
       ? THREE.MathUtils.clamp(n.fuel, 0, tankSize(n))
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
+  readAccounts(n);
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
     .filter((x) => x && typeof x === 'object')

@@ -111,9 +111,11 @@ function finishFuelRoute() {
 }
 function fuelPurchaseQuote(litres) {
   const amount = Math.max(0, Math.min(litres, tankSize() - save.fuel));
-  return { amount, cost: Math.ceil(amount * FUEL_PRICE - 1e-7) };
+  return { amount, cost: Math.ceil(amount * priceToday() - 1e-7) };
 }
 function renderFuelStation() {
+  $('#fuelStation .modalCard>p').textContent =
+    '오늘 1 L = ' + priceToday() + ' 동전 · 결제액은 동전 단위로 올림';
   $('#fuelQuote').textContent =
     '남은 연료 ' +
     save.fuel.toFixed(1) +
@@ -165,7 +167,7 @@ function refuel(litres) {
     renderFuelStation();
     return false;
   }
-  save.coins -= q.cost;
+  settle(-q.cost, '주유');
   save.fuel = Math.min(tankSize(), save.fuel + q.amount);
   finishFuelRoute();
   updateHUD();

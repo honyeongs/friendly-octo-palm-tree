@@ -563,6 +563,27 @@ function runChecks() {
     return ok;
   });
   fresh();
+  check('변동 유가·거래 기록·정비·잔액 보호', () => {
+    save.coins = 18;
+    save.day = 2;
+    save.fuel = 22;
+    at('post');
+    dent(4);
+    openGarage();
+    const paid = repair();
+    const copy = normaliseSave(savePayload());
+    setModal(null);
+    return (
+      paid &&
+      copy.damage === 0 &&
+      copy.ledger[0].amount === -5 &&
+      copy.coins === 13 &&
+      !settle(-14, '주유') &&
+      fuelPurchaseQuote(5).cost === 9 &&
+      priceToday(3) === 2.2
+    );
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

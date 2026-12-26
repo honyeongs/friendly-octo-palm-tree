@@ -15,7 +15,6 @@ const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
 // DATA_BLOCK
 const FUEL_CAPACITY = 60,
-  FUEL_PRICE = 2,
   FUEL_PER_METRE = 0.04;
 const WORLD = { x: 25, z: -22, rx: 105, rz: 103 };
 const defaults = {
