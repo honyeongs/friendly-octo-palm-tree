@@ -193,6 +193,7 @@ function init() {
   buildSpatialIndex();
   makeCar();
   makeCourier();
+  makeFinds();
   makeMarker();
   setupExpandedHUD();
   courierControls();

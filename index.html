@@ -919,6 +919,7 @@ function init() {
   buildSpatialIndex();
   makeCar();
   makeCourier();
+  makeFinds();
   makeMarker();
   setupExpandedHUD();
   courierControls();
@@ -4617,6 +4618,7 @@ function renderJournal() {
     (winter() ? ' · 눈길 제동 주의' : '') +
     '</p>' +
     accounts() +
+    album() +
     '<strong>' +
     rank +
     ' · 평판 ' +
@@ -5097,6 +5099,7 @@ function updateDrive(dt, input = null) {
     ) || null;
   visitPlace(nearSpot);
   updateService(dt);
+  findSouvenir();
   if (
     save.quality !== 'low' &&
     Math.abs(speed) > 3 &&
@@ -5469,6 +5472,7 @@ function updateTraffic(dt) {
 }
 
 const contractKinds = {
+  aid: ['긴급 구호', '수령 후 120초 이내 +30 · 늦어도 전달 가능', 120, 30],
   standard: ['일반', '시간 제한 없이 안전하게 도착하세요'],
   fresh: ['신선', '수령 후 90초 안에 도착하면 +10', 90, 10],
   express: ['급행', '수령 후 60초 안에 도착하면 +18', 60, 18],
@@ -5486,6 +5490,7 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (rescue(o)) return 'aid';
   if (fairInfo(o)) return o.item === seasons[1][4] ? 'fresh' : 'standard';
   // The four calendar events rotate independently from the story.
   if (!o.main) {
@@ -5809,6 +5814,7 @@ function spawnOrders() {
   changeSeason();
   seasonalOffer();
   studioOffer();
+  requestAid();
   refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
@@ -5872,7 +5878,11 @@ function renderOrders() {
     '<div class="order ' +
     (o.state === 'accepted' ? 'active' : o.state === 'cargo' ? 'cargo' : '') +
     '"><div class="route">' +
-    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : fairInfo(o)?.[1] || '✉ 일반') +
+    (o.main
+      ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15'
+      : rescue(o)
+        ? '긴급 지원'
+        : fairInfo(o)?.[1] || '✉ 일반') +
     ' · ' +
     people[o.person || 0][0] +
     '<span class="tip">+' +
@@ -6015,6 +6025,7 @@ function complete(o) {
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
   if (o.from === 'home6') save.printDay = save.day;
+  if (rescue(o)) save.rescueDay = save.day;
   if (fairInfo(o)) save.fairDay = save.day;
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -6061,6 +6072,7 @@ function complete(o) {
 }
 function unlockWorld() {
   syncTown();
+  syncFinds();
   scene.userData.bridge.visible = save.chapter >= 2;
   gateGroups[0].visible = save.chapter < 2;
   gateGroups[1].visible = save.chapter < 3;
@@ -6188,7 +6200,7 @@ function forecastFuel(points) {
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
-  const key = [save.chapter, save.economy, from.id, to.id].join('/');
+  const key = [save.chapter, save.economy, !!save.paved, from.id, to.id].join('/');
   if (!fuelLegCache.has(key))
     fuelLegCache.set(key, forecastFuel(findRoadRoute(from.zone, to.zone)));
   return fuelLegCache.get(key);
@@ -6376,6 +6388,11 @@ function normaliseSave(input) {
       : tankSize(n);
   n.day = Math.floor(number(n.day, 1, 1, 100000));
   readAccounts(n);
+  n.souvenirs = coves
+    .map((c, i) => i)
+    .filter(
+      (i) => Array.isArray(n.souvenirs) && n.souvenirs.includes(i) && coves[i][4] <= n.chapter,
+    );
   for (const [key] of improvements) n[key] = n[key] === true;
   n.regularDone = Math.floor(number(n.regularDone, 0, 0, 100000));
   n.deliveryLog = (Array.isArray(n.deliveryLog) ? n.deliveryLog : [])
@@ -7972,6 +7989,112 @@ function music() {
   pulse();
 }
 
+const coves = [
+  ['달팽이 바위', '숲속 공방에서 야영장으로 가는 서쪽 굽이', -50, -56, 1, 0x399b87],
+  ['진주 언덕', '해변 안내소와 큰 공원 사이의 바닷길', 67, 47, 1, 0xe67f65],
+  ['별똥별 고개', '천문대 동쪽의 가장 높은 굽이', 79, -102, 2, 0x7067be],
+];
+const finds = [];
+function makeFinds() {
+  for (const [name, hint, x, z, ch, color] of coves) {
+    const g = placeOnGround(new THREE.Group(), x, z, 1.55);
+    const coin = mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.15, 24), mat(0xffca61));
+    coin.rotation.x = Math.PI / 2;
+    g.add(coin);
+    for (const side of [-1, 1]) {
+      const disc = mesh(new THREE.CircleGeometry(0.6, 24), mat(color));
+      disc.position.z = side * 0.085;
+      disc.rotation.y = side < 0 ? Math.PI : 0;
+      g.add(disc);
+      for (let i = 0; i < 5; i++) {
+        const a = (i * 2 * Math.PI) / 5;
+        const petal = ellipsoid(
+          g,
+          [0.12, 0.24, 0.045],
+          [0.22 * Math.sin(a), 0.22 * Math.cos(a), side * 0.105],
+          C.cream,
+        );
+        petal.rotation.z = -a;
+      }
+    }
+    scene.add(g);
+    finds.push(g);
+  }
+}
+function syncFinds() {
+  finds.forEach(
+    (g, i) => (g.visible = save.chapter >= coves[i][4] && !save.souvenirs?.includes(i)),
+  );
+}
+function findSouvenir() {
+  for (const [i, g] of finds.entries()) {
+    if (!g.visible) continue;
+    g.rotation.y = simTime * 1.4;
+    if (planarDistance(car.position, g.position) > 3.4) continue;
+    if (Math.abs(speed) > 0.12) {
+      if (!nearSpot) {
+        $('#prompt').textContent = '숨은 명소 · 멈춰서 꽃 배지 수집';
+        $('#prompt').classList.remove('hidden');
+      }
+      continue;
+    }
+    save.souvenirs = [...(save.souvenirs || []), i];
+    g.visible = false;
+    const coins = save.souvenirs.length === coves.length ? 75 : 15;
+    settle(coins, '특별');
+    tone('coin');
+    confetti();
+    updateHUD();
+    persist();
+    notify(coves[i][0] + ' · 꽃 배지 ' + save.souvenirs.length + '/3 · +' + coins + ' 동전');
+  }
+}
+function album() {
+  return (
+    '<details><summary>숨은 명소 · 꽃 배지 ' +
+    (save.souvenirs?.length || 0) +
+    '/3</summary><p>도로의 꽃 배지 옆에 정차하세요. 하나에 +15, 모두 모으면 추가로 +60 동전!</p>' +
+    coves
+      .map(
+        ([name, hint, x, z, ch], i) =>
+          '<p>' +
+          (save.souvenirs?.includes(i)
+            ? '✿ ' + name
+            : ch > save.chapter
+              ? '다리 수리 후 공개'
+              : '◇ ' + hint) +
+          '</p>',
+      )
+      .join('') +
+    '</details>'
+  );
+}
+const calls = [
+  ['post', 'home7', '산마을 응급 약품', 4],
+  ['farm', 'camp', '야영장 긴급 식량', 0],
+  ['post', 'observatory', '폭설로 고립된 천문대의 난방 연료', 5],
+];
+function rescue(o) {
+  return !o.main && calls.some(([a, b, c]) => o.item === c && o.from === a && o.to === b);
+}
+function requestAid() {
+  if (save.chapter < 2 || save.rescueDay === save.day || orders.some(rescue)) return;
+  const [from, to, item, person] = calls[winter() ? 2 : save.day % 2];
+  orders.push(
+    configureContract({
+      id: nextOrderId++,
+      main: false,
+      from,
+      to,
+      item,
+      person,
+      age: 0,
+      state: 'new',
+      tip: 55,
+    }),
+  );
+}
+
 const improvements = [
   ['studio', 135, '바닷바람집 빈 점포 수리 · 엽서 공방과 새 이웃', 2],
   ['paved', 180, '흙길 포장 · 연료 절약과 속도 개선', 2],
@@ -9416,6 +9539,41 @@ function runChecks() {
       orders.includes(o) &&
       normaliseSave(savePayload()).studio
     );
+  });
+  fresh();
+  check('긴급 배달과 겨울 고립 구호 · 시간 보너스와 당일 중복 방지', () => {
+    save.mainDone = 3;
+    save.completed = [0, 1, 2];
+    save.chapter = 2;
+    unlockWorld();
+    spawnOrders();
+    if (!orders.some(rescue)) return false;
+    save.day = 9;
+    nextDay();
+    const o = orders.find(rescue);
+    if (!o || o.to !== 'observatory' || extraPay(o) !== 30) return false;
+    o.state = 'cargo';
+    o.age = 121;
+    if (extraPay(o)) return false;
+    at(o.to);
+    waitService();
+    return !orders.some(rescue) && save.rescueDay === 10;
+  });
+  fresh();
+  check('숨은 명소 3곳 도로 접근·배지 수집·보상 중복 차단', () => {
+    save.chapter = 2;
+    save.mainDone = 3;
+    unlockWorld();
+    for (const [name, hint, x, z] of coves) {
+      if (!canDrive(x, z, true) || surfaceAt(x, z) === 'grass') throw Error(name);
+      placeOnGround(car, x, z);
+      speed = 1;
+      findSouvenir();
+      speed = 0;
+      findSouvenir();
+      findSouvenir();
+    }
+    return save.coins === 105 && normaliseSave(savePayload()).souvenirs.length === 3;
   });
   fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));

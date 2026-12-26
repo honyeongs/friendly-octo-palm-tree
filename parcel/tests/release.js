@@ -644,6 +644,41 @@ function runChecks() {
     );
   });
   fresh();
+  check('긴급 배달과 겨울 고립 구호 · 시간 보너스와 당일 중복 방지', () => {
+    save.mainDone = 3;
+    save.completed = [0, 1, 2];
+    save.chapter = 2;
+    unlockWorld();
+    spawnOrders();
+    if (!orders.some(rescue)) return false;
+    save.day = 9;
+    nextDay();
+    const o = orders.find(rescue);
+    if (!o || o.to !== 'observatory' || extraPay(o) !== 30) return false;
+    o.state = 'cargo';
+    o.age = 121;
+    if (extraPay(o)) return false;
+    at(o.to);
+    waitService();
+    return !orders.some(rescue) && save.rescueDay === 10;
+  });
+  fresh();
+  check('숨은 명소 3곳 도로 접근·배지 수집·보상 중복 차단', () => {
+    save.chapter = 2;
+    save.mainDone = 3;
+    unlockWorld();
+    for (const [name, hint, x, z] of coves) {
+      if (!canDrive(x, z, true) || surfaceAt(x, z) === 'grass') throw Error(name);
+      placeOnGround(car, x, z);
+      speed = 1;
+      findSouvenir();
+      speed = 0;
+      findSouvenir();
+      findSouvenir();
+    }
+    return save.coins === 105 && normaliseSave(savePayload()).souvenirs.length === 3;
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

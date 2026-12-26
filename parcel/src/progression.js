@@ -110,6 +110,7 @@ function renderJournal() {
     (winter() ? ' · 눈길 제동 주의' : '') +
     '</p>' +
     accounts() +
+    album() +
     '<strong>' +
     rank +
     ' · 평판 ' +

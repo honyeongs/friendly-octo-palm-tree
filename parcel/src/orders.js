@@ -27,6 +27,7 @@ function spawnOrders() {
   changeSeason();
   seasonalOffer();
   studioOffer();
+  requestAid();
   refreshNightShift();
   // Always keep a separate offer board. Held parcels should not consume offer slots.
   const candidates = dailyTemplates(save.day, save.chapter);
@@ -90,7 +91,11 @@ function renderOrders() {
     '<div class="order ' +
     (o.state === 'accepted' ? 'active' : o.state === 'cargo' ? 'cargo' : '') +
     '"><div class="route">' +
-    (o.main ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15' : fairInfo(o)?.[1] || '✉ 일반') +
+    (o.main
+      ? '⭐ 주요 ' + (o.mainIndex + 1) + '/15'
+      : rescue(o)
+        ? '긴급 지원'
+        : fairInfo(o)?.[1] || '✉ 일반') +
     ' · ' +
     people[o.person || 0][0] +
     '<span class="tip">+' +
@@ -233,6 +238,7 @@ function complete(o) {
   settle(o.tip + bonus + parking + extra + progress.tip, '배달');
   orders.splice(orders.indexOf(o), 1);
   if (o.from === 'home6') save.printDay = save.day;
+  if (rescue(o)) save.rescueDay = save.day;
   if (fairInfo(o)) save.fairDay = save.day;
   if (!o.main) save.regularDone++;
   save.deliveryLog.unshift({ day: save.day, item: o.item, to: spot(o.to).name, main: !!o.main });
@@ -279,6 +285,7 @@ function complete(o) {
 }
 function unlockWorld() {
   syncTown();
+  syncFinds();
   scene.userData.bridge.visible = save.chapter >= 2;
   gateGroups[0].visible = save.chapter < 2;
   gateGroups[1].visible = save.chapter < 3;

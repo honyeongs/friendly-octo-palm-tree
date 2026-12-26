@@ -396,6 +396,7 @@ function updateDrive(dt, input = null) {
     ) || null;
   visitPlace(nearSpot);
   updateService(dt);
+  findSouvenir();
   if (
     save.quality !== 'low' &&
     Math.abs(speed) > 3 &&

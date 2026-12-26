@@ -37,6 +37,7 @@ const parts = [
   'ui',
   'navigation',
   'audio',
+  'explore',
   'development',
   'courier',
   'seasons',

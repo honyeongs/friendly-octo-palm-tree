@@ -1,4 +1,5 @@
 const contractKinds = {
+  aid: ['긴급 구호', '수령 후 120초 이내 +30 · 늦어도 전달 가능', 120, 30],
   standard: ['일반', '시간 제한 없이 안전하게 도착하세요'],
   fresh: ['신선', '수령 후 90초 안에 도착하면 +10', 90, 10],
   express: ['급행', '수령 후 60초 안에 도착하면 +18', 60, 18],
@@ -16,6 +17,7 @@ function pendingStory(n) {
   return [n.mainDone];
 }
 function contractFor(o) {
+  if (rescue(o)) return 'aid';
   if (fairInfo(o)) return o.item === seasons[1][4] ? 'fresh' : 'standard';
   // The four calendar events rotate independently from the story.
   if (!o.main) {

@@ -13,7 +13,7 @@ function forecastFuel(points) {
 }
 function fuelBetween(from, to) {
   if (from.id === to.id) return 0;
-  const key = [save.chapter, save.economy, from.id, to.id].join('/');
+  const key = [save.chapter, save.economy, !!save.paved, from.id, to.id].join('/');
   if (!fuelLegCache.has(key))
     fuelLegCache.set(key, forecastFuel(findRoadRoute(from.zone, to.zone)));
   return fuelLegCache.get(key);
