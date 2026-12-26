@@ -539,6 +539,30 @@ function runChecks() {
     }
   });
   fresh();
+  check('해의 방향·구름 그림자·연못 반사 품질 전환', () => {
+    const q = save.quality,
+      t = gameTime;
+    placeOnGround(car, 47, 23);
+    save.quality = 'high';
+    gameTime = 0.25;
+    updateLight();
+    const x = scene.userData.sun.position.x,
+      mirror = pondMirror.visible;
+    save.quality = 'low';
+    gameTime = 0.71;
+    updateLight();
+    const ok =
+      x < 0 &&
+      scene.userData.sun.position.x > 0 &&
+      mirror &&
+      !pondMirror.visible &&
+      scene.userData.clouds.coverage.value === 0;
+    save.quality = q;
+    gameTime = t;
+    updateLight();
+    return ok;
+  });
+  fresh();
   check('잠긴 다리·항구 통행 차단', () => !canDrive(17, -13, true) && !canDrive(-40, -18, true));
   check('15개 주요 주문 순서·5개 챕터·엔딩', () => {
     for (let i = 0; i < 15; i++) {

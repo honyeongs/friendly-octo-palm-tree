@@ -42,8 +42,8 @@ function setupVillage() {
     s.lockerLamp = lamp;
   }
   for (const [x, z, dog] of [
-    [-28, 18, false],
-    [45, 30, true],
+    [-35, 17, false],
+    [31, 23, true],
     [83, 12, true],
     [-38, -60, false],
   ]) {

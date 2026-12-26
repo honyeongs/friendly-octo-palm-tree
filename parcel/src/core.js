@@ -8,9 +8,8 @@ const runtimeURL = URL.createObjectURL(
     { type: 'text/javascript' },
   ),
 );
-const { THREE, mergeGeometries, EffectComposer, RenderPass, UnrealBloomPass } = await import(
-  runtimeURL
-);
+const { THREE, Reflector, mergeGeometries, EffectComposer, RenderPass, UnrealBloomPass } =
+  await import(runtimeURL);
 URL.revokeObjectURL(runtimeURL);
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)];
@@ -190,6 +189,7 @@ function init() {
   composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.16, 0.5, 0.9));
   clock = new THREE.Clock();
   makeWorld();
+  setupLight();
   batchScenery();
   buildSpatialIndex();
   makeCar();
@@ -254,6 +254,7 @@ function updateWorld(dt, t) {
   trees.forEach((tr) => (tr.rotation.z = Math.sin(simTime * 0.8 + tr.userData.phase) * 0.012));
   updateResidents(simTime, dt);
   updateVillage();
+  updateLight();
   if (gameOver) return;
   boatGroups.forEach((b, i) => {
     b.position.y = (b.userData.duck ? 0.08 : -0.12) + Math.sin(simTime + i) * 0.08;

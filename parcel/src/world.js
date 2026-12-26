@@ -415,8 +415,9 @@ function makeWorld() {
   sun.shadow.camera.left = sun.shadow.camera.bottom = -150;
   sun.shadow.camera.right = sun.shadow.camera.top = 150;
   sun.shadow.camera.far = 330;
+  sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00025;
-  sun.shadow.normalBias = 0.08;
+  sun.shadow.normalBias = 0.055;
   sun.shadow.radius = 3;
   scene.add(sun);
   scene.userData.sun = sun;
@@ -652,6 +653,7 @@ function makeWorld() {
   pond.rotation.x = -Math.PI / 2;
   pond.position.set(49, 0.025, 13);
   scene.add(pond);
+  scene.userData.pond = pond;
   colliders.push({ x: 49, z: 13, r: 6.6 });
   for (let i = 0; i < 4; i++) {
     const d = new THREE.Group();
